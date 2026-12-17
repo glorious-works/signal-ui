@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signal UI Themes | Glorious Works</title>
+    <link rel="stylesheet" href="/dist/signal-ui.css" />
+    <link rel="stylesheet" href="/demo/demo.css" />
+  </head>
+  <body>
+    <main class="demo-shell demo-shell-wide">
+      <h1 class="demo-title">Signal UI themes<span class="demo-stop">.</span></h1>
+      <p class="demo-lede">Set <code>data-gw-theme</code> on a picker or any element around it. The closest one wins; with none, pickers stay light.</p>
+
+      <div class="demo-theme-switch" role="group" aria-label="Theme for the bench below">
+        <button type="button" data-set-theme="">No setting</button>
+        <button type="button" data-set-theme="light">Light</button>
+        <button type="button" data-set-theme="dark">Dark</button>
+        <button type="button" data-set-theme="auto">Auto</button>
+      </div>
+
+      <section class="demo-panel" id="theme-root" aria-label="Switchable bench">
+        <div class="demo-row">
+          <div class="demo-field">
+            <span class="demo-label" id="t-date-label">Date</span>
+            <div id="t-date-host"></div>
+          </div>
+          <div class="demo-field demo-field-time">
+            <span class="demo-label" id="t-time-label">Time</span>
+            <div id="t-time-host"></div>
+          </div>
+        </div>
+        <div class="demo-field">
+          <span class="demo-label" id="t-zone-label">Time zone</span>
+          <div id="t-zone-host"></div>
+        </div>
+      </section>
+
+      <div class="demo-side">
+        <section class="demo-panel" data-gw-theme="light" aria-label="Light">
+          <span class="demo-label" id="side-light-label">Light</span>
+          <div id="side-light-host"></div>
+        </section>
+        <section class="demo-panel" data-gw-theme="dark" aria-label="Dark">
+          <span class="demo-label" id="side-dark-label">Dark</span>
+          <div id="side-dark-host"></div>
+        </section>
+        <section class="demo-panel" data-gw-theme="auto" aria-label="Auto">
+          <span class="demo-label" id="side-auto-label">Auto</span>
+          <div id="side-auto-host"></div>
+        </section>
+      </div>
+
+      <section class="demo-panel" data-gw-theme="dark" id="nest-outer" aria-label="Nested themes">
+        <span class="demo-label" id="nest-dark-label">Dark outside</span>
+        <div id="nest-dark-host"></div>
+        <div class="demo-panel" data-gw-theme="light" id="nest-inner">
+          <span class="demo-label" id="nest-light-label">Light inside dark</span>
+          <div id="nest-light-host"></div>
+        </div>
+        <span class="demo-label" id="own-light-label">Picker set to light itself</span>
+        <div id="own-light-host"></div>
+      </section>
+    </main>
+    <script src="/dist/signal-ui.iife.js"></script>
+    <script src="/demo/themes.js"></script>
+  </body>
+</html>

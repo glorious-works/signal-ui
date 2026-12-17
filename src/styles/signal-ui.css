@@ -2,6 +2,15 @@
    @glorious-works/signal-ui
    Shared Glorious Works Signal Bench date, time, and time zone pickers.
    Zero inline styles (strict style-src 'self' CSP safe), token-driven.
+
+   Colour comes in three layers:
+   1. Palette tokens (--gw-cream, --gw-ink, ...) name the Signal colours.
+   2. Semantic tokens (--gw-surface, --gw-text, ...) name the job a colour does.
+      The library never sets them on :root, so a host stylesheet can set any
+      of them anywhere, in any order. Unset, each falls back to its palette
+      colour, which is the light theme.
+   3. data-gw-theme="light|dark|auto" on a picker or any ancestor applies a
+      built-in theme to everything inside it. The closest one wins.
    ========================================================================== */
 
 :root {
@@ -15,9 +24,9 @@
   --gw-paper: #F4E8C8;
   --gw-umber: #655D4B;
 
-  --gw-rule-subtle: color-mix(in srgb, var(--gw-ink) 16%, transparent);
-  --gw-rule-cell: color-mix(in srgb, var(--gw-ink) 24%, transparent);
-  --gw-sheen-hover: color-mix(in srgb, var(--gw-cream) 20%, transparent);
+  --gw-rule-subtle: color-mix(in srgb, var(--gw-text, var(--gw-ink)) 16%, transparent);
+  --gw-rule-cell: color-mix(in srgb, var(--gw-text, var(--gw-ink)) 24%, transparent);
+  --gw-sheen-hover: color-mix(in srgb, var(--gw-on-header, var(--gw-cream)) 20%, transparent);
   --gw-backdrop: color-mix(in srgb, var(--gw-chassis-seam) 44%, transparent);
   --gw-shadow-popover: 0 12px 28px color-mix(in srgb, var(--gw-chassis) 22%, transparent);
 
@@ -31,6 +40,91 @@
   --gw-text-meta: 0.875rem;
   --gw-text-small: 0.8125rem;
   --gw-text-micro: 0.75rem;
+}
+
+/* Explicit light, and auto on a light device: back to the palette defaults. */
+[data-gw-theme="light"],
+[data-gw-theme="auto"] {
+  --gw-surface: initial;
+  --gw-surface-raised: initial;
+  --gw-text: initial;
+  --gw-text-muted: initial;
+  --gw-border: initial;
+  --gw-selected: initial;
+  --gw-on-selected: initial;
+  --gw-focus: initial;
+  --gw-today: initial;
+  --gw-disabled: initial;
+  --gw-hover: initial;
+  --gw-on-hover: initial;
+  --gw-accent: initial;
+  --gw-header: initial;
+  --gw-on-header: initial;
+  --gw-action: initial;
+  --gw-on-action: initial;
+  --gw-invalid: initial;
+  --gw-color-scheme: initial;
+  --gw-rule-subtle: color-mix(in srgb, var(--gw-ink) 16%, transparent);
+  --gw-rule-cell: color-mix(in srgb, var(--gw-ink) 24%, transparent);
+  --gw-sheen-hover: color-mix(in srgb, var(--gw-cream) 20%, transparent);
+  --gw-backdrop: color-mix(in srgb, var(--gw-chassis-seam) 44%, transparent);
+  --gw-shadow-popover: 0 12px 28px color-mix(in srgb, var(--gw-chassis) 22%, transparent);
+}
+
+[data-gw-theme="dark"] {
+  --gw-surface: #161A26;
+  --gw-surface-raised: #1F2433;
+  --gw-text: #FFF8E7;
+  --gw-text-muted: #A8A28F;
+  --gw-border: #8A8472;
+  --gw-selected: #FEC94E;
+  --gw-on-selected: #161A26;
+  --gw-focus: #FEC94E;
+  --gw-today: #F08A72;
+  --gw-disabled: #1B1F2B;
+  --gw-hover: #4E4430;
+  --gw-on-hover: #FFF8E7;
+  --gw-accent: #FEC94E;
+  --gw-header: #142A7A;
+  --gw-on-header: #FFF8E7;
+  --gw-action: #FEC94E;
+  --gw-on-action: #161A26;
+  --gw-invalid: #F08A72;
+  --gw-color-scheme: dark;
+  --gw-rule-subtle: color-mix(in srgb, #FFF8E7 16%, transparent);
+  --gw-rule-cell: color-mix(in srgb, #FFF8E7 26%, transparent);
+  --gw-sheen-hover: color-mix(in srgb, #FFF8E7 20%, transparent);
+  --gw-backdrop: color-mix(in srgb, #0B0D13 66%, transparent);
+  --gw-shadow-popover: 0 14px 32px color-mix(in srgb, #0B0D13 60%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-gw-theme="auto"] {
+    --gw-surface: #161A26;
+    --gw-surface-raised: #1F2433;
+    --gw-text: #FFF8E7;
+    --gw-text-muted: #A8A28F;
+    --gw-border: #8A8472;
+    --gw-selected: #FEC94E;
+    --gw-on-selected: #161A26;
+    --gw-focus: #FEC94E;
+    --gw-today: #F08A72;
+    --gw-disabled: #1B1F2B;
+    --gw-hover: #4E4430;
+    --gw-on-hover: #FFF8E7;
+    --gw-accent: #FEC94E;
+    --gw-header: #142A7A;
+    --gw-on-header: #FFF8E7;
+    --gw-action: #FEC94E;
+    --gw-on-action: #161A26;
+    --gw-invalid: #F08A72;
+    --gw-color-scheme: dark;
+    --gw-rule-subtle: color-mix(in srgb, #FFF8E7 16%, transparent);
+    --gw-rule-cell: color-mix(in srgb, #FFF8E7 26%, transparent);
+    --gw-sheen-hover: color-mix(in srgb, #FFF8E7 20%, transparent);
+    --gw-backdrop: color-mix(in srgb, #0B0D13 66%, transparent);
+    --gw-shadow-popover: 0 14px 32px color-mix(in srgb, #0B0D13 60%, transparent);
+  }
 }
 
 .gw-is-hidden {
@@ -56,6 +150,25 @@
    COMPACT BENCH TRIGGERS
    ========================================================================== */
 .gw-picker {
+  --_gw-surface: var(--gw-surface, var(--gw-cream));
+  --_gw-raised: var(--gw-surface-raised, var(--gw-paper));
+  --_gw-text: var(--gw-text, var(--gw-ink));
+  --_gw-muted: var(--gw-text-muted, var(--gw-umber));
+  --_gw-border: var(--gw-border, var(--gw-ink));
+  --_gw-selected: var(--gw-selected, var(--gw-cobalt));
+  --_gw-on-selected: var(--gw-on-selected, var(--gw-cream));
+  --_gw-focus: var(--gw-focus, var(--gw-ink));
+  --_gw-today: var(--gw-today, var(--gw-tomato));
+  --_gw-disabled: var(--gw-disabled, var(--gw-paper));
+  --_gw-hover: var(--gw-hover, var(--gw-signal));
+  --_gw-on-hover: var(--gw-on-hover, var(--gw-ink));
+  --_gw-accent: var(--gw-accent, var(--gw-cobalt));
+  --_gw-header: var(--gw-header, var(--gw-cobalt));
+  --_gw-on-header: var(--gw-on-header, var(--gw-cream));
+  --_gw-action: var(--gw-action, var(--gw-ink));
+  --_gw-on-action: var(--gw-on-action, var(--gw-signal));
+  --_gw-invalid: var(--gw-invalid, var(--gw-tomato));
+  color-scheme: var(--gw-color-scheme, light);
   position: relative;
   width: 100%;
   box-sizing: border-box;
@@ -89,10 +202,10 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1.5px solid var(--gw-ink);
+  border: 1.5px solid var(--_gw-border);
   border-radius: 6px;
-  background: var(--gw-cream);
-  color: var(--gw-ink);
+  background: var(--_gw-surface);
+  color: var(--_gw-text);
   font-family: var(--gw-body);
   font-size: var(--gw-text-label);
   font-weight: 600;
@@ -106,27 +219,32 @@
 }
 
 .gw-picker-trigger:hover:not(:disabled) {
-  background: var(--gw-paper);
+  background: var(--_gw-raised);
 }
 
 .gw-picker-trigger:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  background: var(--gw-paper);
+  background: var(--_gw-disabled);
 }
 
 .gw-picker-trigger:focus-visible {
-  outline: 3px solid var(--gw-ink);
+  outline: 3px solid var(--_gw-focus);
   outline-offset: 3px;
 }
 
 .gw-picker-trigger[aria-expanded="true"] {
-  border-color: var(--gw-cobalt);
-  box-shadow: 0 0 0 1px var(--gw-cobalt);
+  border-color: var(--_gw-selected);
+  box-shadow: 0 0 0 1px var(--_gw-selected);
+}
+
+.gw-picker-trigger[aria-invalid="true"] {
+  border-color: var(--_gw-invalid);
+  box-shadow: 0 0 0 1px var(--_gw-invalid);
 }
 
 .gw-picker-icon {
-  color: var(--gw-cobalt);
+  color: var(--_gw-accent);
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -162,9 +280,9 @@
   z-index: 45;
   left: 0;
   top: calc(100% + 6px);
-  background: var(--gw-cream);
-  color: var(--gw-ink);
-  border: 2px solid var(--gw-ink);
+  background: var(--_gw-surface);
+  color: var(--_gw-text);
+  border: 2px solid var(--_gw-border);
   border-radius: 8px;
   box-shadow: var(--gw-shadow-popover);
   overflow: hidden;
@@ -194,8 +312,8 @@
   justify-content: space-between;
   gap: 2px;
   padding: 6px 8px;
-  background: var(--gw-cobalt);
-  color: var(--gw-cream);
+  background: var(--_gw-header);
+  color: var(--_gw-on-header);
 }
 
 .gw-cal-month {
@@ -212,7 +330,7 @@
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--gw-cream);
+  color: var(--_gw-on-header);
   width: 34px;
   height: 34px;
   border-radius: 4px;
@@ -228,7 +346,7 @@
 }
 
 .gw-cal-nav:hover:not(:disabled) {
-  background: var(--gw-sheen-hover);
+  background: color-mix(in srgb, var(--_gw-on-header) 20%, transparent);
 }
 
 .gw-cal-nav:focus-visible {
@@ -245,7 +363,7 @@
   font-weight: 500;
   font-size: var(--gw-text-small);
   letter-spacing: 0.08em;
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
 }
 
 .gw-cal-grid {
@@ -259,7 +377,7 @@
   appearance: none;
   border: 1.5px solid transparent;
   background: transparent;
-  color: var(--gw-ink);
+  color: var(--_gw-text);
   min-height: 36px;
   border-radius: 4px;
   font-family: var(--gw-body);
@@ -270,29 +388,35 @@
 }
 
 .gw-cal-day.gw-is-past {
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
   font-weight: 400;
 }
 
 .gw-cal-day:hover {
-  background: var(--gw-signal);
-  color: var(--gw-ink);
+  background: var(--_gw-hover);
+  color: var(--_gw-on-hover);
 }
 
 .gw-cal-day:focus-visible {
-  outline: 3px solid var(--gw-ink);
+  outline: 3px solid var(--_gw-focus);
   outline-offset: 2px;
 }
 
 .gw-cal-day.gw-is-today {
-  border-color: var(--gw-tomato);
+  border-color: var(--_gw-today);
 }
 
 .gw-cal-day.gw-is-selected {
-  background: var(--gw-cobalt);
-  border-color: var(--gw-cobalt);
-  color: var(--gw-cream);
+  background: var(--_gw-selected);
+  border-color: var(--_gw-selected);
+  color: var(--_gw-on-selected);
   font-weight: 600;
+}
+
+/* Selected today keeps its today ring, set off from the fill by a surface gap. */
+.gw-cal-day.gw-is-selected.gw-is-today {
+  border-color: var(--_gw-today);
+  box-shadow: inset 0 0 0 2px var(--_gw-surface);
 }
 
 .gw-cal-quick {
@@ -300,7 +424,7 @@
   flex-wrap: wrap;
   gap: 6px;
   padding: 8px 10px;
-  background: var(--gw-paper);
+  background: var(--_gw-raised);
   border-top: 1px solid var(--gw-rule-subtle);
 }
 
@@ -312,14 +436,14 @@
   padding: 8px 10px;
   border-top: 1px solid var(--gw-rule-subtle);
   font-size: var(--gw-text-small);
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
 }
 
 .gw-cal-direct-input {
-  border: 1.5px solid var(--gw-ink);
+  border: 1.5px solid var(--_gw-border);
   border-radius: 4px;
-  background: var(--gw-cream);
-  color: var(--gw-ink);
+  background: var(--_gw-surface);
+  color: var(--_gw-text);
   font-family: var(--gw-body);
   font-size: var(--gw-text-small);
   min-height: 34px;
@@ -338,7 +462,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  background: var(--gw-paper);
+  background: var(--_gw-raised);
   border-bottom: 1px solid var(--gw-rule-subtle);
 }
 
@@ -355,17 +479,17 @@
   font-size: var(--gw-text-small);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
 }
 
 .gw-time-direct-input {
   width: 5.5rem;
   min-height: 36px;
   padding: 4px 10px;
-  border: 1.5px solid var(--gw-ink);
+  border: 1.5px solid var(--_gw-border);
   border-radius: 4px;
-  background: var(--gw-cream);
-  color: var(--gw-ink);
+  background: var(--_gw-surface);
+  color: var(--_gw-text);
   font-family: var(--gw-condensed);
   font-weight: 500;
   font-size: var(--gw-text-time);
@@ -382,9 +506,9 @@
 
 .gw-quick-chip {
   appearance: none;
-  border: 1.5px solid var(--gw-ink);
-  background: var(--gw-cream);
-  color: var(--gw-ink);
+  border: 1.5px solid var(--_gw-border);
+  background: var(--_gw-surface);
+  color: var(--_gw-text);
   border-radius: 999px;
   padding: 5px 10px;
   min-height: 34px;
@@ -397,13 +521,14 @@
 }
 
 .gw-quick-chip:hover {
-  background: var(--gw-signal);
+  background: var(--_gw-hover);
+  color: var(--_gw-on-hover);
 }
 
 .gw-quick-chip.gw-is-selected {
-  background: var(--gw-cobalt);
-  border-color: var(--gw-cobalt);
-  color: var(--gw-cream);
+  background: var(--_gw-selected);
+  border-color: var(--_gw-selected);
+  color: var(--_gw-on-selected);
 }
 
 .gw-popover-subhead {
@@ -414,7 +539,7 @@
   font-size: var(--gw-text-small);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
 }
 
 .gw-time-hour-grid {
@@ -427,8 +552,8 @@
 .gw-time-cell {
   appearance: none;
   border: 1px solid var(--gw-rule-cell);
-  background: var(--gw-cream);
-  color: var(--gw-ink);
+  background: var(--_gw-surface);
+  color: var(--_gw-text);
   border-radius: 4px;
   min-height: 34px;
   font-family: var(--gw-condensed);
@@ -440,14 +565,15 @@
 }
 
 .gw-time-cell:hover {
-  background: var(--gw-signal);
-  border-color: var(--gw-ink);
+  background: var(--_gw-hover);
+  border-color: var(--_gw-border);
+  color: var(--_gw-on-hover);
 }
 
 .gw-time-cell.gw-is-selected {
-  background: var(--gw-cobalt);
-  border-color: var(--gw-cobalt);
-  color: var(--gw-cream);
+  background: var(--_gw-selected);
+  border-color: var(--_gw-selected);
+  color: var(--_gw-on-selected);
 }
 
 .gw-time-min-row {
@@ -465,17 +591,17 @@
 .gw-minute-stepper {
   display: inline-flex;
   align-items: center;
-  border: 1.5px solid var(--gw-ink);
+  border: 1.5px solid var(--_gw-border);
   border-radius: 4px;
   overflow: hidden;
-  background: var(--gw-paper);
+  background: var(--_gw-raised);
 }
 
 .gw-step-btn {
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--gw-ink);
+  color: var(--_gw-text);
   min-width: 34px;
   min-height: 34px;
   font-weight: 600;
@@ -484,7 +610,8 @@
 }
 
 .gw-step-btn:hover {
-  background: var(--gw-signal);
+  background: var(--_gw-hover);
+  color: var(--_gw-on-hover);
 }
 
 .gw-step-readout {
@@ -503,9 +630,9 @@
 
 .gw-popover-done {
   appearance: none;
-  border: 1.5px solid var(--gw-ink);
-  background: var(--gw-ink);
-  color: var(--gw-signal);
+  border: 1.5px solid var(--_gw-action);
+  background: var(--_gw-action);
+  color: var(--_gw-on-action);
   border-radius: 999px;
   min-height: 36px;
   padding: 6px 18px;
@@ -525,17 +652,17 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: var(--gw-paper);
-  border-bottom: 1.5px solid var(--gw-ink);
+  background: var(--_gw-raised);
+  border-bottom: 1.5px solid var(--_gw-border);
 }
 
 .gw-zone-search-bar:focus-within {
-  outline: 3px solid var(--gw-ink);
+  outline: 3px solid var(--_gw-focus);
   outline-offset: -3px;
 }
 
 .gw-zone-search-icon {
-  color: var(--gw-cobalt);
+  color: var(--_gw-accent);
   display: inline-flex;
 }
 
@@ -544,7 +671,7 @@
   min-width: 0;
   border: 0;
   background: transparent;
-  color: var(--gw-ink);
+  color: var(--_gw-text);
   font-family: var(--gw-body);
   font-size: var(--gw-text-label);
   min-height: 34px;
@@ -552,7 +679,7 @@
 }
 
 .gw-zone-search-input::placeholder {
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
 }
 
 .gw-zone-picker-list {
@@ -577,7 +704,14 @@
 
 .gw-zone-option[aria-selected="true"],
 .gw-zone-option:hover {
-  background: var(--gw-signal);
+  background: var(--_gw-hover);
+  color: var(--_gw-on-hover);
+}
+
+/* The active option is the listbox's focus indicator. */
+.gw-zone-option[aria-selected="true"] {
+  outline: 2px solid var(--_gw-focus);
+  outline-offset: -2px;
 }
 
 .gw-zone-option.gw-is-current .gw-zone-option-main {
@@ -601,7 +735,7 @@
 
 .gw-zone-option-iana {
   font-size: var(--gw-text-micro);
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
   line-height: 1.2;
 }
 
@@ -610,8 +744,8 @@
   align-items: center;
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--gw-cobalt);
-  color: var(--gw-cream);
+  background: var(--_gw-selected);
+  color: var(--_gw-on-selected);
   font-family: var(--gw-condensed);
   font-weight: 500;
   font-size: var(--gw-text-micro);
@@ -624,7 +758,7 @@
   font-weight: 500;
   font-size: var(--gw-text-meta);
   letter-spacing: 0.06em;
-  color: var(--gw-umber);
+  color: var(--_gw-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -633,7 +767,7 @@
 .gw-zone-option:hover .gw-zone-option-detail,
 .gw-zone-option[aria-selected="true"] .gw-zone-option-iana,
 .gw-zone-option:hover .gw-zone-option-iana {
-  color: var(--gw-ink);
+  color: var(--_gw-on-hover);
 }
 
 .gw-zone-empty {
@@ -641,7 +775,17 @@
   padding: 12px;
   font-size: var(--gw-text-small);
   line-height: 1.45;
-  color: var(--gw-ink);
+  color: var(--_gw-text);
+}
+
+.gw-quick-chip:focus-visible,
+.gw-time-cell:focus-visible,
+.gw-step-btn:focus-visible,
+.gw-popover-done:focus-visible,
+.gw-cal-direct-input:focus-visible,
+.gw-time-direct-input:focus-visible {
+  outline: 2px solid var(--_gw-focus);
+  outline-offset: 2px;
 }
 
 /* Seven 44px days, six 2px gaps, 20px padding and the 4px border. */
@@ -733,6 +877,19 @@
 
   .gw-cal-day.gw-is-today {
     border: 2px solid CanvasText;
+  }
+
+  .gw-cal-day.gw-is-selected.gw-is-today {
+    border-color: CanvasText;
+    box-shadow: inset 0 0 0 2px Canvas;
+  }
+
+  .gw-zone-option[aria-selected="true"] {
+    outline: 2px solid CanvasText;
+  }
+
+  .gw-picker-trigger[aria-invalid="true"] {
+    border: 3px double CanvasText;
   }
 
   .gw-popover {
