@@ -22,6 +22,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: git diff --exit-code dist/
+      - name: Extract release notes from CHANGELOG.md
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       - name: Publish GitHub Release with static Hugo/browser assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -30,4 +32,4 @@ jobs:
             dist/signal-ui.iife.js \
             dist/signal-ui.css \
             --title "$GITHUB_REF_NAME" \
-            --generate-notes
+            --notes-file "$RUNNER_TEMP/release-notes.md"

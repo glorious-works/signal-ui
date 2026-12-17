@@ -50,6 +50,10 @@ import { SignalDatePicker, SignalTimePicker, SignalZonePicker } from "@glorious-
 
 Download `signal-ui.iife.js` and `signal-ui.css` from a versioned [GitHub Release](https://github.com/glorious-works/signal-ui/releases) and mount via `window.GloriousSignalUI`.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) and [GitHub Releases](https://github.com/glorious-works/signal-ui/releases).
+
 ## Licence
 
 MIT (see [LICENSE](LICENSE)).
