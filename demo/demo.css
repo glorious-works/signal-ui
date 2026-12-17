@@ -1,0 +1,80 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 28px clamp(16px, 5vw, 56px) 64px;
+  background: var(--gw-signal);
+  color: var(--gw-ink);
+  font-family: var(--gw-body);
+}
+
+.demo-shell {
+  max-width: 26rem;
+}
+
+.demo-title {
+  margin: 0;
+  font-size: var(--gw-text-time);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.demo-stop {
+  color: var(--gw-tomato);
+}
+
+.demo-lede {
+  margin: 8px 0 24px;
+  font-size: 1rem;
+}
+
+.demo-bench {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 24rem;
+}
+
+.demo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8.5rem;
+  gap: 10px;
+}
+
+.demo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.demo-label {
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.demo-readout {
+  display: block;
+  margin-top: 20px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--gw-ink);
+  border-radius: 6px;
+  background: var(--gw-cream);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.demo-spacer {
+  height: 360px;
+}
+
+.demo-bottom-bench {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 10rem;
+}

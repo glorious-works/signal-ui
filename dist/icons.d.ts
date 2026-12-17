@@ -1,0 +1,10 @@
+export declare function makeSignalIcon(viewBox: string, paths: string[], className?: string): SVGSVGElement;
+export declare const calendarIcon: () => SVGSVGElement;
+export declare const clockIcon: () => SVGSVGElement;
+export declare const globeIcon: () => SVGSVGElement;
+export declare const chevronDownIcon: () => SVGSVGElement;
+export declare const chevronLeftIcon: () => SVGSVGElement;
+export declare const chevronRightIcon: () => SVGSVGElement;
+export declare const chevronsLeftIcon: () => SVGSVGElement;
+export declare const chevronsRightIcon: () => SVGSVGElement;
+export declare const searchIcon: () => SVGSVGElement;

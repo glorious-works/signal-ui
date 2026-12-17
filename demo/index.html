@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signal UI Picker Bench | Glorious Works</title>
+    <link rel="stylesheet" href="/dist/signal-ui.css" />
+    <link rel="stylesheet" href="/demo/demo.css" />
+  </head>
+  <body>
+    <main class="demo-shell">
+      <h1 class="demo-title">Signal UI<span class="demo-stop">.</span></h1>
+      <p class="demo-lede">Shared date, time, and time zone pickers for the Glorious Works estate.</p>
+      <div class="demo-bench">
+        <div class="demo-row">
+          <div class="demo-field">
+            <span class="demo-label" id="date-label">Date</span>
+            <div id="date-host"></div>
+          </div>
+          <div class="demo-field demo-field-time">
+            <span class="demo-label" id="time-label">Time</span>
+            <div id="time-host"></div>
+          </div>
+        </div>
+        <div class="demo-field">
+          <span class="demo-label" id="zone-label">Time zone</span>
+          <div id="zone-host"></div>
+        </div>
+      </div>
+      <output class="demo-readout" id="readout" data-testid="readout"></output>
+
+      <div class="demo-spacer"></div>
+      <div class="demo-bottom-bench">
+        <span class="demo-label" id="bottom-time-label">Lower-fold time</span>
+        <div id="bottom-time-host"></div>
+      </div>
+    </main>
+    <script src="/dist/signal-ui.iife.js"></script>
+    <script src="/demo/demo.js"></script>
+  </body>
+</html>

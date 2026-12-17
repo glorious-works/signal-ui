@@ -1,0 +1,106 @@
+import {
+  createDatePicker,
+  createTimePicker,
+  createZonePicker
+} from "./chunks/chunk-63E4ADQA.js";
+import "./chunks/chunk-JRGBJW3O.js";
+import "./chunks/chunk-E2APKQTT.js";
+import "./chunks/chunk-BWBGWDZD.js";
+
+// src/react.ts
+import { createElement, useEffect, useRef } from "react";
+function SignalDatePicker(props) {
+  const hostRef = useRef(null);
+  const ctrlRef = useRef(null);
+  const onChangeRef = useRef(props.onChange);
+  onChangeRef.current = props.onChange;
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const ctrl = createDatePicker({
+      id: props.id,
+      labelId: props.labelId,
+      ariaLabel: props.ariaLabel,
+      initial: props.value,
+      browserZone: props.browserZone,
+      shortcuts: props.shortcuts,
+      showDirectInput: props.showDirectInput,
+      onChange: (iso) => onChangeRef.current(iso)
+    });
+    ctrlRef.current = ctrl;
+    host.replaceChildren(ctrl.element);
+    return () => {
+      ctrl.destroy();
+      ctrlRef.current = null;
+    };
+  }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.showDirectInput]);
+  useEffect(() => {
+    ctrlRef.current?.setValue(props.value);
+  }, [props.value]);
+  return createElement("div", { ref: hostRef, className: props.className });
+}
+function SignalTimePicker(props) {
+  const hostRef = useRef(null);
+  const ctrlRef = useRef(null);
+  const onChangeRef = useRef(props.onChange);
+  onChangeRef.current = props.onChange;
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const ctrl = createTimePicker({
+      id: props.id,
+      labelId: props.labelId,
+      ariaLabel: props.ariaLabel,
+      initial: props.value,
+      presets: props.presets,
+      onChange: (hhmm) => onChangeRef.current(hhmm)
+    });
+    ctrlRef.current = ctrl;
+    host.replaceChildren(ctrl.element);
+    return () => {
+      ctrl.destroy();
+      ctrlRef.current = null;
+    };
+  }, [props.id, props.labelId, props.ariaLabel]);
+  useEffect(() => {
+    ctrlRef.current?.setValue(props.value);
+  }, [props.value]);
+  return createElement("div", { ref: hostRef, className: props.className });
+}
+function SignalZonePicker(props) {
+  const hostRef = useRef(null);
+  const ctrlRef = useRef(null);
+  const onChangeRef = useRef(props.onChange);
+  const sampleMsRef = useRef(props.sampleMs);
+  onChangeRef.current = props.onChange;
+  sampleMsRef.current = props.sampleMs;
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const ctrl = createZonePicker({
+      id: props.id,
+      labelId: props.labelId,
+      ariaLabel: props.ariaLabel,
+      initialZone: props.value,
+      browserZone: props.browserZone,
+      featuredZones: props.featuredZones,
+      getSampleMs: props.getSampleMs ?? (() => sampleMsRef.current ?? Date.now()),
+      onChange: (zone) => onChangeRef.current(zone)
+    });
+    ctrlRef.current = ctrl;
+    host.replaceChildren(ctrl.element);
+    return () => {
+      ctrl.destroy();
+      ctrlRef.current = null;
+    };
+  }, [props.id, props.labelId, props.ariaLabel, props.browserZone]);
+  useEffect(() => {
+    ctrlRef.current?.setValue(props.value, props.sampleMs ?? Date.now());
+  }, [props.value, props.sampleMs]);
+  return createElement("div", { ref: hostRef, className: props.className });
+}
+export {
+  SignalDatePicker,
+  SignalTimePicker,
+  SignalZonePicker
+};
