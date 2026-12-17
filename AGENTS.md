@@ -24,13 +24,14 @@
 - Push using `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push`.
 
 ## Releasing a new version
-1. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, bump `"version"` in `package.json`, run `npm run build`, verify all checks pass (including `node scripts/release-notes.mjs vX.Y.Z`), and merge to `main`.
+1. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, update the manifest and lockfile with `npm version X.Y.Z --no-git-tag-version`, run `npm run build`, verify all checks pass (including `node scripts/release-notes.mjs vX.Y.Z`), and merge to `main`.
 2. Tag `vX.Y.Z` on `main` and push the tag (`git push origin vX.Y.Z`). The Release workflow publishes `signal-ui.iife.js` and `signal-ui.css` on the GitHub Release using the matching section of `CHANGELOG.md`.
 3. Update consumer repos (`until`, `sundial`, `site`) to `#vX.Y.Z`.
 
 ## Verify
 ```sh
 npm ci
+node scripts/check-version.mjs
 npm run typecheck
 npm test
 npm run build

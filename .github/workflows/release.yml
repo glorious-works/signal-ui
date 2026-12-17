@@ -17,6 +17,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: node scripts/check-version.mjs "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

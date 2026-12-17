@@ -2,18 +2,31 @@ import {
   createDatePicker,
   createTimePicker,
   createZonePicker
-} from "./chunks/chunk-3LY7RBTQ.js";
+} from "./chunks/chunk-IHECX6RN.js";
 import "./chunks/chunk-MKBR6VBT.js";
 import "./chunks/chunk-E2APKQTT.js";
 import "./chunks/chunk-BWBGWDZD.js";
 
 // src/react.ts
-import { createElement, useEffect, useRef } from "react";
+import { createElement, useEffect, useLayoutEffect, useReducer, useRef } from "react";
+function useControlledChange(onChange) {
+  const [revision, reconcile] = useReducer((n) => n + 1, 0);
+  const callback = useRef(onChange);
+  useLayoutEffect(() => {
+    callback.current = onChange;
+  }, [onChange]);
+  return {
+    revision,
+    propose(value) {
+      callback.current(value);
+      reconcile();
+    }
+  };
+}
 function SignalDatePicker(props) {
   const hostRef = useRef(null);
   const ctrlRef = useRef(null);
-  const onChangeRef = useRef(props.onChange);
-  onChangeRef.current = props.onChange;
+  const { revision, propose } = useControlledChange(props.onChange);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -27,7 +40,7 @@ function SignalDatePicker(props) {
       showDirectInput: props.showDirectInput,
       compact: props.compact,
       disabled: props.disabled,
-      onChange: (iso) => onChangeRef.current(iso)
+      onChange: propose
     });
     ctrlRef.current = ctrl;
     host.replaceChildren(ctrl.element);
@@ -36,9 +49,9 @@ function SignalDatePicker(props) {
       ctrlRef.current = null;
     };
   }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.showDirectInput, props.compact]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     ctrlRef.current?.setValue(props.value);
-  }, [props.value]);
+  }, [props.value, revision]);
   useEffect(() => {
     ctrlRef.current?.setDisabled(Boolean(props.disabled));
   }, [props.disabled]);
@@ -47,8 +60,7 @@ function SignalDatePicker(props) {
 function SignalTimePicker(props) {
   const hostRef = useRef(null);
   const ctrlRef = useRef(null);
-  const onChangeRef = useRef(props.onChange);
-  onChangeRef.current = props.onChange;
+  const { revision, propose } = useControlledChange(props.onChange);
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
@@ -60,7 +72,7 @@ function SignalTimePicker(props) {
       presets: props.presets,
       compact: props.compact,
       disabled: props.disabled,
-      onChange: (hhmm) => onChangeRef.current(hhmm)
+      onChange: propose
     });
     ctrlRef.current = ctrl;
     host.replaceChildren(ctrl.element);
@@ -69,9 +81,9 @@ function SignalTimePicker(props) {
       ctrlRef.current = null;
     };
   }, [props.id, props.labelId, props.ariaLabel, props.compact]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     ctrlRef.current?.setValue(props.value);
-  }, [props.value]);
+  }, [props.value, revision]);
   useEffect(() => {
     ctrlRef.current?.setDisabled(Boolean(props.disabled));
   }, [props.disabled]);
@@ -80,9 +92,8 @@ function SignalTimePicker(props) {
 function SignalZonePicker(props) {
   const hostRef = useRef(null);
   const ctrlRef = useRef(null);
-  const onChangeRef = useRef(props.onChange);
+  const { revision, propose } = useControlledChange(props.onChange);
   const sampleMsRef = useRef(props.sampleMs);
-  onChangeRef.current = props.onChange;
   sampleMsRef.current = props.sampleMs;
   useEffect(() => {
     const host = hostRef.current;
@@ -97,7 +108,7 @@ function SignalZonePicker(props) {
       getSampleMs: props.getSampleMs ?? (() => sampleMsRef.current ?? Date.now()),
       compact: props.compact,
       disabled: props.disabled,
-      onChange: (zone) => onChangeRef.current(zone)
+      onChange: propose
     });
     ctrlRef.current = ctrl;
     host.replaceChildren(ctrl.element);
@@ -106,9 +117,9 @@ function SignalZonePicker(props) {
       ctrlRef.current = null;
     };
   }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.compact]);
-  useEffect(() => {
-    ctrlRef.current?.setValue(props.value, props.sampleMs ?? Date.now());
-  }, [props.value, props.sampleMs]);
+  useLayoutEffect(() => {
+    ctrlRef.current?.setValue(props.value, props.sampleMs);
+  }, [props.value, props.sampleMs, revision]);
   useEffect(() => {
     ctrlRef.current?.setDisabled(Boolean(props.disabled));
   }, [props.disabled]);

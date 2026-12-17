@@ -222,7 +222,12 @@
   cursor: pointer;
 }
 
-.gw-cal-nav:hover {
+.gw-cal-nav:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.gw-cal-nav:hover:not(:disabled) {
   background: var(--gw-sheen-hover);
 }
 
@@ -639,6 +644,13 @@
   color: var(--gw-ink);
 }
 
+/* Seven 44px days, six 2px gaps, 20px padding and the 4px border. */
+@media (pointer: coarse), (max-width: 759px) {
+  .gw-popover-date {
+    width: 344px;
+  }
+}
+
 /* Mobile bottom-sheet popovers (<640px): never clip left, right, or bottom */
 @media (max-width: 639px) {
   .gw-popover,
@@ -659,6 +671,19 @@
   .gw-time-hour-grid {
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
+  }
+}
+
+@media (max-width: 367px) {
+  .gw-popover-date {
+    left: 4px;
+    right: 4px;
+  }
+
+  .gw-cal-grid,
+  .gw-cal-weekdays {
+    padding-inline: clamp(0px, calc((100vw - 320px) / 2), 10px);
+    gap: 0;
   }
 }
 

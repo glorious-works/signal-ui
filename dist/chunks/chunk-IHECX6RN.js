@@ -17,6 +17,7 @@ import {
   civilDayDiff,
   formatCivilDate,
   formatTriggerDate,
+  isValidCivilDate,
   parseCivilDate
 } from "./chunk-E2APKQTT.js";
 import {
@@ -242,24 +243,31 @@ function createDatePicker(opts) {
     directInput = document.createElement("input");
     directInput.id = `${opts.id}-direct`;
     directInput.type = "date";
+    directInput.min = "1970-01-01";
+    directInput.max = "9999-12-31";
     directInput.className = "gw-cal-direct-input";
     directInput.value = value;
     directInput.addEventListener("change", () => {
-      if (directInput && parseCivilDate(directInput.value)) {
-        commit(directInput.value, false);
-      }
+      if (!directInput) return;
+      if (parseCivilDate(directInput.value)) commit(directInput.value, false);
+      else directInput.value = value;
     });
     directWrap.append(directLabel, directInput);
     popover.appendChild(directWrap);
   }
   wrap.append(trigger, popover);
   function moveFocusToDate(next) {
+    if (!isValidCivilDate(next.year, next.month, next.day)) return;
     viewYear = next.year;
     viewMonth = next.month;
     focusedIso = formatCivilDate(next);
     renderCalendar(true);
   }
   function renderCalendar(focusActiveDay = false) {
+    prevYearBtn.disabled = viewYear === 1970;
+    nextYearBtn.disabled = viewYear === 9999;
+    prevBtn.disabled = prevYearBtn.disabled && viewMonth === 1;
+    nextBtn.disabled = nextYearBtn.disabled && viewMonth === 12;
     monthLabel.textContent = `${MONTHS_LONG[viewMonth - 1]} ${viewYear}`;
     grid.replaceChildren();
     const firstWeekdaySun = new Date(Date.UTC(viewYear, viewMonth - 1, 1)).getUTCDay();
@@ -368,48 +376,32 @@ function createDatePicker(opts) {
     applyTriggerLabel(trigger, valueText.id, formatted, opts.labelId, opts.ariaLabel);
     if (directInput) directInput.value = iso;
   }
-  function commit(iso, shouldClose) {
-    value = iso;
-    focusedIso = iso;
-    syncTrigger(iso);
+  function setDate(iso) {
     const parsed = parseCivilDate(iso);
-    if (parsed) {
-      viewYear = parsed.year;
-      viewMonth = parsed.month;
-    }
-    opts.onChange(iso);
-    if (shouldClose) {
-      closeAnyPopover(true);
-    } else if (open) {
-      renderCalendar(false);
-    }
+    if (!parsed) return false;
+    value = focusedIso = formatCivilDate(parsed);
+    viewYear = parsed.year;
+    viewMonth = parsed.month;
+    syncTrigger(value);
+    return true;
   }
-  prevYearBtn.addEventListener("click", () => {
-    viewYear = Math.max(1970, viewYear - 1);
+  function commit(iso, shouldClose) {
+    if (!setDate(iso)) return;
+    opts.onChange(value);
+    if (shouldClose) closeAnyPopover(true);
+    else if (open) renderCalendar(false);
+  }
+  function stepMonth(delta) {
+    const next = addCalendarMonths({ year: viewYear, month: viewMonth, day: 1 }, delta);
+    if (!isValidCivilDate(next.year, next.month, next.day)) return;
+    viewYear = next.year;
+    viewMonth = next.month;
     renderCalendar(false);
-  });
-  nextYearBtn.addEventListener("click", () => {
-    viewYear = Math.min(9999, viewYear + 1);
-    renderCalendar(false);
-  });
-  prevBtn.addEventListener("click", () => {
-    if (viewMonth === 1) {
-      viewMonth = 12;
-      viewYear = Math.max(1970, viewYear - 1);
-    } else {
-      viewMonth -= 1;
-    }
-    renderCalendar(false);
-  });
-  nextBtn.addEventListener("click", () => {
-    if (viewMonth === 12) {
-      viewMonth = 1;
-      viewYear = Math.min(9999, viewYear + 1);
-    } else {
-      viewMonth += 1;
-    }
-    renderCalendar(false);
-  });
+  }
+  prevYearBtn.addEventListener("click", () => stepMonth(-12));
+  nextYearBtn.addEventListener("click", () => stepMonth(12));
+  prevBtn.addEventListener("click", () => stepMonth(-1));
+  nextBtn.addEventListener("click", () => stepMonth(1));
   trigger.addEventListener("click", () => {
     if (open) closeAnyPopover(true);
     else openPopover();
@@ -419,9 +411,9 @@ function createDatePicker(opts) {
     trigger,
     getValue: () => value,
     setValue(iso) {
-      value = iso;
-      focusedIso = iso;
-      syncTrigger(iso);
+      if (iso !== value && setDate(iso) && open) {
+        renderCalendar(grid.contains(document.activeElement));
+      }
     },
     setDisabled(disabled) {
       trigger.disabled = disabled;
@@ -581,12 +573,10 @@ function createTimePicker(opts) {
       } else if (ev.key === "ArrowLeft") {
         ev.preventDefault();
         focusHour(h - 1);
-      } else if (ev.key === "ArrowDown") {
+      } else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
         ev.preventDefault();
-        focusHour(h + 6);
-      } else if (ev.key === "ArrowUp") {
-        ev.preventDefault();
-        focusHour(h - 6);
+        const columns = getComputedStyle(hourGrid).gridTemplateColumns.split(" ").length;
+        focusHour(h + (ev.key === "ArrowDown" ? columns : -columns));
       } else if (ev.key === "Home") {
         ev.preventDefault();
         focusHour(0);
@@ -920,6 +910,7 @@ function createZonePicker(opts) {
     searchInput.setAttribute("aria-expanded", "true");
     registerPopover(wrap, trigger, popover, close);
     searchInput.focus();
+    highlight(activeIdx);
   }
   searchInput.addEventListener("input", () => renderList(searchInput.value));
   searchInput.addEventListener("keydown", (ev) => {

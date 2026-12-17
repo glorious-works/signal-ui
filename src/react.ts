@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef } from "react";
+import { createElement, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import {
   createDatePicker,
   createTimePicker,
@@ -11,6 +11,23 @@ import {
   type ZonePickerOptions,
 } from "./pickers";
 
+// DOM pickers update optimistically. Reconcile after every proposal, even when
+// the parent rejects it and React would otherwise skip the render entirely.
+function useControlledChange(onChange: (value: string) => void) {
+  const [revision, reconcile] = useReducer((n: number) => n + 1, 0);
+  const callback = useRef(onChange);
+  useLayoutEffect(() => {
+    callback.current = onChange;
+  }, [onChange]);
+  return {
+    revision,
+    propose(value: string) {
+      callback.current(value);
+      reconcile();
+    },
+  };
+}
+
 export interface SignalDatePickerProps extends Omit<DatePickerOptions, "initial" | "onChange"> {
   value: string;
   onChange: (iso: string) => void;
@@ -20,8 +37,7 @@ export interface SignalDatePickerProps extends Omit<DatePickerOptions, "initial"
 export function SignalDatePicker(props: SignalDatePickerProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const ctrlRef = useRef<DatePickerController | null>(null);
-  const onChangeRef = useRef(props.onChange);
-  onChangeRef.current = props.onChange;
+  const { revision, propose } = useControlledChange(props.onChange);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -36,7 +52,7 @@ export function SignalDatePicker(props: SignalDatePickerProps) {
       showDirectInput: props.showDirectInput,
       compact: props.compact,
       disabled: props.disabled,
-      onChange: (iso) => onChangeRef.current(iso),
+      onChange: propose,
     });
     ctrlRef.current = ctrl;
     host.replaceChildren(ctrl.element);
@@ -46,9 +62,9 @@ export function SignalDatePicker(props: SignalDatePickerProps) {
     };
   }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.showDirectInput, props.compact]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     ctrlRef.current?.setValue(props.value);
-  }, [props.value]);
+  }, [props.value, revision]);
 
   useEffect(() => {
     ctrlRef.current?.setDisabled(Boolean(props.disabled));
@@ -66,8 +82,7 @@ export interface SignalTimePickerProps extends Omit<TimePickerOptions, "initial"
 export function SignalTimePicker(props: SignalTimePickerProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const ctrlRef = useRef<TimePickerController | null>(null);
-  const onChangeRef = useRef(props.onChange);
-  onChangeRef.current = props.onChange;
+  const { revision, propose } = useControlledChange(props.onChange);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -80,7 +95,7 @@ export function SignalTimePicker(props: SignalTimePickerProps) {
       presets: props.presets,
       compact: props.compact,
       disabled: props.disabled,
-      onChange: (hhmm) => onChangeRef.current(hhmm),
+      onChange: propose,
     });
     ctrlRef.current = ctrl;
     host.replaceChildren(ctrl.element);
@@ -90,9 +105,9 @@ export function SignalTimePicker(props: SignalTimePickerProps) {
     };
   }, [props.id, props.labelId, props.ariaLabel, props.compact]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     ctrlRef.current?.setValue(props.value);
-  }, [props.value]);
+  }, [props.value, revision]);
 
   useEffect(() => {
     ctrlRef.current?.setDisabled(Boolean(props.disabled));
@@ -111,9 +126,8 @@ export interface SignalZonePickerProps extends Omit<ZonePickerOptions, "initialZ
 export function SignalZonePicker(props: SignalZonePickerProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const ctrlRef = useRef<ZonePickerController | null>(null);
-  const onChangeRef = useRef(props.onChange);
+  const { revision, propose } = useControlledChange(props.onChange);
   const sampleMsRef = useRef(props.sampleMs);
-  onChangeRef.current = props.onChange;
   sampleMsRef.current = props.sampleMs;
 
   useEffect(() => {
@@ -129,7 +143,7 @@ export function SignalZonePicker(props: SignalZonePickerProps) {
       getSampleMs: props.getSampleMs ?? (() => sampleMsRef.current ?? Date.now()),
       compact: props.compact,
       disabled: props.disabled,
-      onChange: (zone) => onChangeRef.current(zone),
+      onChange: propose,
     });
     ctrlRef.current = ctrl;
     host.replaceChildren(ctrl.element);
@@ -139,9 +153,9 @@ export function SignalZonePicker(props: SignalZonePickerProps) {
     };
   }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.compact]);
 
-  useEffect(() => {
-    ctrlRef.current?.setValue(props.value, props.sampleMs ?? Date.now());
-  }, [props.value, props.sampleMs]);
+  useLayoutEffect(() => {
+    ctrlRef.current?.setValue(props.value, props.sampleMs);
+  }, [props.value, props.sampleMs, revision]);
 
   useEffect(() => {
     ctrlRef.current?.setDisabled(Boolean(props.disabled));

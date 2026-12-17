@@ -19,7 +19,7 @@ Pin a release tag directly from GitHub (no registry auth or build-on-install ste
 ```json
 {
   "dependencies": {
-    "@glorious-works/signal-ui": "github:glorious-works/signal-ui#v0.1.0"
+    "@glorious-works/signal-ui": "github:glorious-works/signal-ui#v0.2.2"
   }
 }
 ```

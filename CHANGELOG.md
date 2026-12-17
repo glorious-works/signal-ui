@@ -2,6 +2,15 @@
 
 All notable changes to `@glorious-works/signal-ui` are documented here. Release tags (`vX.Y.Z`) publish their matching section from this file as the GitHub Release notes alongside `signal-ui.iife.js` and `signal-ui.css`.
 
+## [0.2.2] - 2026-12-17
+
+### Fixed
+- React pickers restore the controlled value when the parent rejects a change.
+- Keyboard navigation in the hour grid follows the visible column count.
+- Calendar navigation and selection stay within 1970–9999. Calendar days have 44px touch targets on coarse pointers and phones down to 320px wide.
+- Reopening the zone picker brings the active option into view.
+- CI and release checks verify the package, lockfile and latest changelog versions. Releases also verify the tag.
+
 ## [0.2.1] - 2026-12-17
 
 ### Fixed
