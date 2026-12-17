@@ -1,6 +1,24 @@
 # Changelog
 
-All notable changes to `@glorious-works/signal-ui` are documented here. Release tags (`vX.Y.Z`) publish their matching section from this file as the GitHub Release notes alongside `signal-ui.iife.js` and `signal-ui.css`.
+All notable changes to `@glorious-works/signal-ui` are documented here. Release tags (`vX.Y.Z`) publish their matching section from this file as the GitHub Release notes alongside the browser bundles and stylesheet.
+
+## [0.3.0] - 2026-12-17
+
+### Added
+- Light, dark and automatic themes. Set `data-gw-theme="light" | "dark" | "auto"` on a picker (or the new `theme` option) or any surrounding element; the closest setting wins. Pages with no setting stay light, even on a dark device. `auto` uses a CSS media query only.
+- Semantic colour tokens (`--gw-surface`, `--gw-surface-raised`, `--gw-text`, `--gw-text-muted`, `--gw-border`, `--gw-selected`, `--gw-on-selected`, `--gw-focus`, `--gw-today`, `--gw-disabled` and related roles) that hosts can set to match their own design. The palette variables still work.
+- `update(options)` on every controller, plus `open()`, `close()`, `focus()` and `isOpen()`.
+- New options on every picker and React component: `theme`, `onOpenChange(open)`, `ariaDescribedBy` and `invalid`. React components accept a ref with `focus()`, `open()` and `close()`.
+- `sampleMs` on the zone picker. Offsets use `sampleMs`, then `getSampleMs()`, then the current clock.
+- `signal-ui.zone.iife.js`: a browser bundle with only `createZonePicker`, `canonicalZone` and `zonePlaceName` for pages that need just the zone picker. Releases now publish it with `signal-ui.iife.js` and `signal-ui.css`.
+
+### Changed
+- React components apply changes to `shortcuts`, `presets`, `featuredZones`, `getSampleMs`, `browserZone`, `compact`, `ariaLabel` and `labelId` to the live picker instead of using stale values or rebuilding it, so an open popover, focus, search and typed input survive. Only a new `id` remounts.
+- A selected day that is also today keeps its today ring. The keyboard-active zone option has a focus outline. Chips, hour and minute cells, stepper buttons and typed inputs share one focus ring.
+- CI checks the built file list, public exports, React-free entry points and size budgets, and runs the browser tests in Chromium and WebKit, with React 18 and React 19 fixtures.
+
+### Fixed
+- In Safari, clicking a picker trigger while the host re-rendered could be ignored.
 
 ## [0.2.2] - 2026-12-17
 
