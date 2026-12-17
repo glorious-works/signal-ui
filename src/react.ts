@@ -34,6 +34,8 @@ export function SignalDatePicker(props: SignalDatePickerProps) {
       browserZone: props.browserZone,
       shortcuts: props.shortcuts,
       showDirectInput: props.showDirectInput,
+      compact: props.compact,
+      disabled: props.disabled,
       onChange: (iso) => onChangeRef.current(iso),
     });
     ctrlRef.current = ctrl;
@@ -42,11 +44,15 @@ export function SignalDatePicker(props: SignalDatePickerProps) {
       ctrl.destroy();
       ctrlRef.current = null;
     };
-  }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.showDirectInput]);
+  }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.showDirectInput, props.compact]);
 
   useEffect(() => {
     ctrlRef.current?.setValue(props.value);
   }, [props.value]);
+
+  useEffect(() => {
+    ctrlRef.current?.setDisabled(Boolean(props.disabled));
+  }, [props.disabled]);
 
   return createElement("div", { ref: hostRef, className: props.className });
 }
@@ -72,6 +78,8 @@ export function SignalTimePicker(props: SignalTimePickerProps) {
       ariaLabel: props.ariaLabel,
       initial: props.value,
       presets: props.presets,
+      compact: props.compact,
+      disabled: props.disabled,
       onChange: (hhmm) => onChangeRef.current(hhmm),
     });
     ctrlRef.current = ctrl;
@@ -80,11 +88,15 @@ export function SignalTimePicker(props: SignalTimePickerProps) {
       ctrl.destroy();
       ctrlRef.current = null;
     };
-  }, [props.id, props.labelId, props.ariaLabel]);
+  }, [props.id, props.labelId, props.ariaLabel, props.compact]);
 
   useEffect(() => {
     ctrlRef.current?.setValue(props.value);
   }, [props.value]);
+
+  useEffect(() => {
+    ctrlRef.current?.setDisabled(Boolean(props.disabled));
+  }, [props.disabled]);
 
   return createElement("div", { ref: hostRef, className: props.className });
 }
@@ -115,6 +127,8 @@ export function SignalZonePicker(props: SignalZonePickerProps) {
       browserZone: props.browserZone,
       featuredZones: props.featuredZones,
       getSampleMs: props.getSampleMs ?? (() => sampleMsRef.current ?? Date.now()),
+      compact: props.compact,
+      disabled: props.disabled,
       onChange: (zone) => onChangeRef.current(zone),
     });
     ctrlRef.current = ctrl;
@@ -123,11 +137,15 @@ export function SignalZonePicker(props: SignalZonePickerProps) {
       ctrl.destroy();
       ctrlRef.current = null;
     };
-  }, [props.id, props.labelId, props.ariaLabel, props.browserZone]);
+  }, [props.id, props.labelId, props.ariaLabel, props.browserZone, props.compact]);
 
   useEffect(() => {
     ctrlRef.current?.setValue(props.value, props.sampleMs ?? Date.now());
   }, [props.value, props.sampleMs]);
+
+  useEffect(() => {
+    ctrlRef.current?.setDisabled(Boolean(props.disabled));
+  }, [props.disabled]);
 
   return createElement("div", { ref: hostRef, className: props.className });
 }

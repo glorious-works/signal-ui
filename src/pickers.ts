@@ -177,6 +177,8 @@ export interface DatePickerOptions {
   browserZone?: string;
   shortcuts?: readonly DateShortcut[];
   showDirectInput?: boolean;
+  compact?: boolean;
+  disabled?: boolean;
   onChange: (iso: string) => void;
 }
 
@@ -185,6 +187,7 @@ export interface DatePickerController {
   trigger: HTMLButtonElement;
   getValue(): string;
   setValue(iso: string): void;
+  setDisabled(disabled: boolean): void;
   open(): void;
   close(): void;
   destroy(): void;
@@ -209,12 +212,13 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
   let focusedIso = value;
 
   const wrap = document.createElement("div");
-  wrap.className = "gw-picker gw-picker-date";
+  wrap.className = opts.compact ? "gw-picker gw-picker-date gw-is-compact" : "gw-picker gw-picker-date";
 
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.id = opts.id;
   trigger.className = "gw-picker-trigger";
+  trigger.disabled = Boolean(opts.disabled);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
   trigger.dataset.date = value;
@@ -433,6 +437,7 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
   }
 
   function openPopover(): void {
+    if (trigger.disabled) return;
     const parsed = parseCivilDate(value);
     if (parsed) {
       viewYear = parsed.year;
@@ -518,6 +523,10 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
       focusedIso = iso;
       syncTrigger(iso);
     },
+    setDisabled(disabled: boolean) {
+      trigger.disabled = disabled;
+      if (disabled && open) closeAnyPopover(false);
+    },
     open: openPopover,
     close: () => {
       if (open) closeAnyPopover(false);
@@ -545,6 +554,8 @@ export interface TimePickerOptions {
   ariaLabel?: string;
   initial: string;
   presets?: readonly TimePreset[];
+  compact?: boolean;
+  disabled?: boolean;
   onChange: (hhmm: string) => void;
 }
 
@@ -553,6 +564,7 @@ export interface TimePickerController {
   trigger: HTMLButtonElement;
   getValue(): string;
   setValue(hhmm: string): void;
+  setDisabled(disabled: boolean): void;
   open(): void;
   close(): void;
   destroy(): void;
@@ -596,12 +608,13 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
   let open = false;
 
   const wrap = document.createElement("div");
-  wrap.className = "gw-picker gw-picker-time";
+  wrap.className = opts.compact ? "gw-picker gw-picker-time gw-is-compact" : "gw-picker gw-picker-time";
 
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.id = opts.id;
   trigger.className = "gw-picker-trigger";
+  trigger.disabled = Boolean(opts.disabled);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
   trigger.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
@@ -844,6 +857,7 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
   }
 
   function openPopover(): void {
+    if (trigger.disabled) return;
     syncUi();
     open = true;
     popover.classList.remove("gw-is-hidden");
@@ -859,7 +873,7 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
   });
 
   trigger.addEventListener("keydown", (ev) => {
-    if (open) return;
+    if (open || trigger.disabled) return;
     if (ev.key === "ArrowUp") {
       ev.preventDefault();
       const total = (hour * 60 + minute + 15) % 1440;
@@ -885,6 +899,10 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
       [hour, minute] = parseParts(hhmm);
       syncUi();
     },
+    setDisabled(disabled: boolean) {
+      trigger.disabled = disabled;
+      if (disabled && open) closeAnyPopover(false);
+    },
     open: openPopover,
     close: () => {
       if (open) closeAnyPopover(false);
@@ -908,6 +926,8 @@ export interface ZonePickerOptions {
   browserZone?: string;
   featuredZones?: readonly string[];
   getSampleMs?: () => number;
+  compact?: boolean;
+  disabled?: boolean;
   onChange: (zone: string) => void;
 }
 
@@ -916,6 +936,7 @@ export interface ZonePickerController {
   trigger: HTMLButtonElement;
   getValue(): string;
   setValue(zone: string, sampleMs?: number): void;
+  setDisabled(disabled: boolean): void;
   open(): void;
   close(): void;
   destroy(): void;
@@ -931,12 +952,13 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
   let activeIdx = 0;
 
   const wrap = document.createElement("div");
-  wrap.className = "gw-picker gw-picker-zone";
+  wrap.className = opts.compact ? "gw-picker gw-picker-zone gw-is-compact" : "gw-picker gw-picker-zone";
 
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.id = opts.id;
   trigger.className = "gw-picker-trigger";
+  trigger.disabled = Boolean(opts.disabled);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
 
@@ -1124,6 +1146,7 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
   }
 
   function openPopover(): void {
+    if (trigger.disabled) return;
     open = true;
     searchInput.value = "";
     renderList("");
@@ -1165,6 +1188,10 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
     setValue(nextZone: string, sampleMs?: number) {
       zone = canonicalZone(nextZone);
       syncTrigger(zone, sampleMs ?? getSampleMs());
+    },
+    setDisabled(disabled: boolean) {
+      trigger.disabled = disabled;
+      if (disabled && open) closeAnyPopover(false);
     },
     open: openPopover,
     close: () => {

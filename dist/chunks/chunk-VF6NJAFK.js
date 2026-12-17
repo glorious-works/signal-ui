@@ -10,7 +10,7 @@ import {
   wallOf,
   zoneAbbr,
   zonePlaceName
-} from "./chunk-JRGBJW3O.js";
+} from "./chunk-MKBR6VBT.js";
 import {
   addCalendarMonths,
   addCivilDays,
@@ -147,11 +147,12 @@ function createDatePicker(opts) {
   let viewMonth = parsedInit?.month ?? 12;
   let focusedIso = value;
   const wrap = document.createElement("div");
-  wrap.className = "gw-picker gw-picker-date";
+  wrap.className = opts.compact ? "gw-picker gw-picker-date gw-is-compact" : "gw-picker gw-picker-date";
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.id = opts.id;
   trigger.className = "gw-picker-trigger";
+  trigger.disabled = Boolean(opts.disabled);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
   trigger.dataset.date = value;
@@ -337,6 +338,7 @@ function createDatePicker(opts) {
     trigger.setAttribute("aria-expanded", "false");
   }
   function openPopover() {
+    if (trigger.disabled) return;
     const parsed = parseCivilDate(value);
     if (parsed) {
       viewYear = parsed.year;
@@ -414,6 +416,10 @@ function createDatePicker(opts) {
       focusedIso = iso;
       syncTrigger(iso);
     },
+    setDisabled(disabled) {
+      trigger.disabled = disabled;
+      if (disabled && open) closeAnyPopover(false);
+    },
     open: openPopover,
     close: () => {
       if (open) closeAnyPopover(false);
@@ -457,11 +463,12 @@ function createTimePicker(opts) {
   let [hour, minute] = parseParts(opts.initial);
   let open = false;
   const wrap = document.createElement("div");
-  wrap.className = "gw-picker gw-picker-time";
+  wrap.className = opts.compact ? "gw-picker gw-picker-time gw-is-compact" : "gw-picker gw-picker-time";
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.id = opts.id;
   trigger.className = "gw-picker-trigger";
+  trigger.disabled = Boolean(opts.disabled);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
   trigger.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
@@ -675,6 +682,7 @@ function createTimePicker(opts) {
     trigger.setAttribute("aria-expanded", "false");
   }
   function openPopover() {
+    if (trigger.disabled) return;
     syncUi();
     open = true;
     popover.classList.remove("gw-is-hidden");
@@ -688,7 +696,7 @@ function createTimePicker(opts) {
     else openPopover();
   });
   trigger.addEventListener("keydown", (ev) => {
-    if (open) return;
+    if (open || trigger.disabled) return;
     if (ev.key === "ArrowUp") {
       ev.preventDefault();
       const total = (hour * 60 + minute + 15) % 1440;
@@ -712,6 +720,10 @@ function createTimePicker(opts) {
       [hour, minute] = parseParts(hhmm);
       syncUi();
     },
+    setDisabled(disabled) {
+      trigger.disabled = disabled;
+      if (disabled && open) closeAnyPopover(false);
+    },
     open: openPopover,
     close: () => {
       if (open) closeAnyPopover(false);
@@ -731,11 +743,12 @@ function createZonePicker(opts) {
   let visibleOptions = [];
   let activeIdx = 0;
   const wrap = document.createElement("div");
-  wrap.className = "gw-picker gw-picker-zone";
+  wrap.className = opts.compact ? "gw-picker gw-picker-zone gw-is-compact" : "gw-picker gw-picker-zone";
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.id = opts.id;
   trigger.className = "gw-picker-trigger";
+  trigger.disabled = Boolean(opts.disabled);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
   const iconLead = document.createElement("span");
@@ -891,6 +904,7 @@ function createZonePicker(opts) {
     searchInput.value = "";
   }
   function openPopover() {
+    if (trigger.disabled) return;
     open = true;
     searchInput.value = "";
     renderList("");
@@ -928,6 +942,10 @@ function createZonePicker(opts) {
     setValue(nextZone, sampleMs) {
       zone = canonicalZone(nextZone);
       syncTrigger(zone, sampleMs ?? getSampleMs());
+    },
+    setDisabled(disabled) {
+      trigger.disabled = disabled;
+      if (disabled && open) closeAnyPopover(false);
     },
     open: openPopover,
     close: () => {

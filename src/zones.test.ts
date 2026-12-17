@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canonicalZone,
+  cityById,
   cityForZone,
   formatUtcOffset,
   getCities,
@@ -8,6 +9,7 @@ import {
   isValidZone,
   localToInstant,
   offsetMin,
+  searchCities,
   searchZones,
   wallOf,
   zoneAbbr,
@@ -20,7 +22,14 @@ describe("IANA zone engine", () => {
     expect(cities.length).toBeGreaterThan(100);
     for (const c of cities) {
       expect(isValidZone(c.zone)).toBe(true);
+      expect(Math.abs(c.lat)).toBeLessThanOrEqual(90);
+      expect(Math.abs(c.lon)).toBeLessThanOrEqual(180);
     }
+    expect(cityById("london-gb")?.name).toBe("London");
+    expect(searchCities("bombay")[0]?.id).toBe("mumbai-in");
+    expect(searchCities("UTC")).toEqual([]);
+    expect(isAbbreviation("UTC", { includeUtc: true })).toBe(true);
+    expect(searchCities("ist")[0]?.id).toBe("istanbul-tr");
     expect(canonicalZone("Asia/Calcutta")).toBe("Asia/Kolkata");
     expect(canonicalZone("Asia/Katmandu")).toBe("Asia/Kathmandu");
     expect(canonicalZone("Europe/Kiev")).toBe("Europe/Kyiv");

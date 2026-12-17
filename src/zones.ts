@@ -6,11 +6,15 @@ export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
 
 export interface City {
+  /** Stable id used in links: never change one once shipped. */
   id: string;
   name: string;
   country: string;
+  /** ISO 3166 country code. */
   cc: string;
   zone: string;
+  lat: number;
+  lon: number;
   aka?: string;
 }
 
@@ -199,11 +203,20 @@ export function formatUtcOffset(min: number): string {
 }
 
 let cachedCities: City[] | null = null;
+let cachedCitiesById: Map<string, City> | null = null;
+
 export function getCities(): City[] {
   if (!cachedCities) {
     cachedCities = (data as City[]).filter((c) => isValidZone(c.zone));
   }
   return cachedCities;
+}
+
+export function cityById(id: string): City | undefined {
+  if (!cachedCitiesById) {
+    cachedCitiesById = new Map(getCities().map((c) => [c.id, c]));
+  }
+  return cachedCitiesById.get(id);
 }
 
 const fold = (s: string) =>
@@ -244,17 +257,52 @@ const ABBREVIATIONS = new Set(
  * True when the query is an ambiguous zone abbreviation.
  * Rejects uppercase abbreviations unconditionally (e.g. "IST", "BST", "CST"), and also flags
  * lowercase abbreviations (e.g. "bst", "pst", "est") that do not start any curated city or country name.
+ * Pass `{ includeUtc: true }` for city-only search (where UTC is not a city).
  */
-export function isAbbreviation(query: string): boolean {
+export function isAbbreviation(query: string, opts?: { includeUtc?: boolean }): boolean {
   const trimmed = query.trim();
   const upper = trimmed.toUpperCase();
-  if (!ABBREVIATIONS.has(upper)) return false;
+  const isUtc = opts?.includeUtc === true && upper === "UTC";
+  if (!isUtc && !ABBREVIATIONS.has(upper)) return false;
   if (trimmed === upper) return true;
   const q = fold(trimmed);
   const matchesPlace = getCities().some(
     (c) => fold(c.name).startsWith(q) || (c.aka ? fold(c.aka).startsWith(q) : false) || fold(c.country).startsWith(q),
   );
   return !matchesPlace;
+}
+
+/**
+ * Search the curated city list by city name, alternate name, country (or short code such as UK/USA/UAE),
+ * IANA zone, or multi-word query ("London UK"). Rejects zone abbreviations including UTC.
+ */
+export function searchCities(query: string, limit = 8): City[] {
+  const trimmed = query.trim();
+  if (!trimmed || isAbbreviation(trimmed, { includeUtc: true })) return [];
+  const q = fold(trimmed);
+  if (!q) return [];
+  const words = q.split(" ");
+  const scored: [number, City][] = [];
+  for (const c of getCities()) {
+    const name = fold(c.name);
+    const aka = c.aka ? fold(c.aka) : "";
+    const zone = fold(c.zone.replace(/_/g, " "));
+    const country = fold(c.country);
+    const countryAka = COUNTRY_AKA[c.cc] ?? "";
+    let score = -1;
+    if (name === q || aka === q) score = 0;
+    else if (name.startsWith(q) || aka.startsWith(q)) score = 1;
+    else if (startsWord(name, q)) score = 2;
+    else if (country === q || `${country} ${countryAka}`.split(" ").includes(q)) score = 3;
+    else if (country.startsWith(q) || startsWord(country, q) || startsWord(countryAka, q)) score = 4;
+    else if (zone.startsWith(q) || startsWord(zone, q)) score = 5;
+    else if (words.length > 1 && words.every((w) => startsWord(`${name} ${aka} ${country} ${countryAka}`, w))) score = 6;
+    if (score >= 0) scored.push([score, c]);
+  }
+  return scored
+    .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name))
+    .slice(0, limit)
+    .map(([, c]) => c);
 }
 
 const COUNTRY_AKA: Record<string, string> = { GB: "uk britain", US: "usa us", AE: "uae" };

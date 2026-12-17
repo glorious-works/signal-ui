@@ -12,6 +12,8 @@ export interface DatePickerOptions {
     browserZone?: string;
     shortcuts?: readonly DateShortcut[];
     showDirectInput?: boolean;
+    compact?: boolean;
+    disabled?: boolean;
     onChange: (iso: string) => void;
 }
 export interface DatePickerController {
@@ -19,6 +21,7 @@ export interface DatePickerController {
     trigger: HTMLButtonElement;
     getValue(): string;
     setValue(iso: string): void;
+    setDisabled(disabled: boolean): void;
     open(): void;
     close(): void;
     destroy(): void;
@@ -35,6 +38,8 @@ export interface TimePickerOptions {
     ariaLabel?: string;
     initial: string;
     presets?: readonly TimePreset[];
+    compact?: boolean;
+    disabled?: boolean;
     onChange: (hhmm: string) => void;
 }
 export interface TimePickerController {
@@ -42,6 +47,7 @@ export interface TimePickerController {
     trigger: HTMLButtonElement;
     getValue(): string;
     setValue(hhmm: string): void;
+    setDisabled(disabled: boolean): void;
     open(): void;
     close(): void;
     destroy(): void;
@@ -57,6 +63,8 @@ export interface ZonePickerOptions {
     browserZone?: string;
     featuredZones?: readonly string[];
     getSampleMs?: () => number;
+    compact?: boolean;
+    disabled?: boolean;
     onChange: (zone: string) => void;
 }
 export interface ZonePickerController {
@@ -64,6 +72,7 @@ export interface ZonePickerController {
     trigger: HTMLButtonElement;
     getValue(): string;
     setValue(zone: string, sampleMs?: number): void;
+    setDisabled(disabled: boolean): void;
     open(): void;
     close(): void;
     destroy(): void;

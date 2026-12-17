@@ -3,11 +3,15 @@ export declare const MIN: number;
 export declare const HOUR: number;
 export declare const DAY: number;
 export interface City {
+    /** Stable id used in links: never change one once shipped. */
     id: string;
     name: string;
     country: string;
+    /** ISO 3166 country code. */
     cc: string;
     zone: string;
+    lat: number;
+    lon: number;
     aka?: string;
 }
 export interface WallClock {
@@ -43,6 +47,7 @@ export declare function localToInstant(zone: string, year: number, month: number
 export declare function zoneAbbr(zone: string, ms: number, country?: string): string;
 export declare function formatUtcOffset(min: number): string;
 export declare function getCities(): City[];
+export declare function cityById(id: string): City | undefined;
 export declare function cityForZone(zone: string): City | undefined;
 /** Human-readable place name for a zone (e.g. "London", "Sydney", "UTC"). */
 export declare function zonePlaceName(zone: string): string;
@@ -50,8 +55,16 @@ export declare function zonePlaceName(zone: string): string;
  * True when the query is an ambiguous zone abbreviation.
  * Rejects uppercase abbreviations unconditionally (e.g. "IST", "BST", "CST"), and also flags
  * lowercase abbreviations (e.g. "bst", "pst", "est") that do not start any curated city or country name.
+ * Pass `{ includeUtc: true }` for city-only search (where UTC is not a city).
  */
-export declare function isAbbreviation(query: string): boolean;
+export declare function isAbbreviation(query: string, opts?: {
+    includeUtc?: boolean;
+}): boolean;
+/**
+ * Search the curated city list by city name, alternate name, country (or short code such as UK/USA/UAE),
+ * IANA zone, or multi-word query ("London UK"). Rejects zone abbreviations including UTC.
+ */
+export declare function searchCities(query: string, limit?: number): City[];
 /**
  * Search cities, countries, and IANA zone names.
  * Rejects ambiguous zone abbreviations (except UTC, which is an unambiguous standard).
