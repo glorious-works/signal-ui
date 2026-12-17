@@ -22,7 +22,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: git diff --exit-code dist/
+      - run: |
+          git diff --exit-code dist/
+          test -z "$(git status --porcelain dist/)"
+      - run: node scripts/check-dist.mjs
       - name: Extract release notes from CHANGELOG.md
         run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       - name: Publish GitHub Release with static Hugo/browser assets
@@ -31,6 +34,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" \
             dist/signal-ui.iife.js \
+            dist/signal-ui.zone.iife.js \
             dist/signal-ui.css \
             --title "$GITHUB_REF_NAME" \
             --notes-file "$RUNNER_TEMP/release-notes.md"

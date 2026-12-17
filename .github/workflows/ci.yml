@@ -23,6 +23,11 @@ jobs:
       - run: npm test
       - run: npm run build
       - name: Verify committed dist matches src
-        run: git diff --exit-code dist/
-      - run: npx playwright install --with-deps chromium
+        run: |
+          git diff --exit-code dist/
+          test -z "$(git status --porcelain dist/)"
+      - name: Check dist files, exports and size budgets
+        run: node scripts/check-dist.mjs
+      - run: npm ci --prefix e2e/react18
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e

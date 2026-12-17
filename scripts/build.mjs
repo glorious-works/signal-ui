@@ -30,17 +30,23 @@ await build({
   legalComments: "none",
 });
 
-// 2. Standalone IIFE bundle for Hugo and static HTML sites (window.GloriousSignalUI).
-await build({
-  entryPoints: [resolve(root, "src/iife.ts")],
-  outfile: resolve(dist, "signal-ui.iife.js"),
-  bundle: true,
-  format: "iife",
-  globalName: "GloriousSignalUI",
-  target: "es2022",
-  minify: true,
-  legalComments: "none",
-});
+// 2. Standalone IIFE bundles for Hugo and static HTML sites (window.GloriousSignalUI):
+// the complete library, and the zone picker alone. Both share one stylesheet.
+for (const [entry, file] of [
+  ["src/iife.ts", "signal-ui.iife.js"],
+  ["src/iife-zone.ts", "signal-ui.zone.iife.js"],
+]) {
+  await build({
+    entryPoints: [resolve(root, entry)],
+    outfile: resolve(dist, file),
+    bundle: true,
+    format: "iife",
+    globalName: "GloriousSignalUI",
+    target: "es2022",
+    minify: true,
+    legalComments: "none",
+  });
+}
 
 // 3. Standalone CSP-safe Signal stylesheet.
 copyFileSync(resolve(root, "src/styles/signal-ui.css"), resolve(dist, "signal-ui.css"));
