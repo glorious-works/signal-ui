@@ -1,0 +1,9 @@
+{
+  "name": "signal-ui-react18-fixture",
+  "private": true,
+  "description": "React 18 for the development-only React fixture. Installed with npm ci --prefix e2e/react18.",
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

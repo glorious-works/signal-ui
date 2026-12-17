@@ -44,7 +44,7 @@ test.describe("Signal UI pickers under strict CSP", () => {
     expect(errors).toEqual([]);
   });
 
-  test("supports roving arrow-key navigation, upward desktop flip, and Escape focus restoration", async ({ page }) => {
+  test("supports roving arrow-key navigation, upward desktop flip, and Escape focus restoration @webkit", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.clock.install({ time: new Date("2026-12-17T10:00:00Z") });
     await page.goto("/demo/");
@@ -75,7 +75,7 @@ test.describe("Signal UI pickers under strict CSP", () => {
     await expect(page.locator("#demo-bottom-time")).toBeFocused();
   });
 
-  test("presents mobile bottom sheets cleanly at 375x812 with zero horizontal overflow", async ({ page }) => {
+  test("presents mobile bottom sheets cleanly at 375x812 with zero horizontal overflow @webkit", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.install({ time: new Date("2026-12-17T10:00:00Z") });
     await page.goto("/demo/");
@@ -97,7 +97,7 @@ test.describe("Signal UI pickers under strict CSP", () => {
   });
 });
 
-test("calendar buttons, keys and direct input respect both date limits", async ({ page }) => {
+test("calendar buttons, keys and direct input respect both date limits @webkit", async ({ page }) => {
   await page.goto("/demo/");
   const trigger = page.locator("#demo-date");
   const input = page.getByLabel("Jump to date");
@@ -124,7 +124,7 @@ test("calendar buttons, keys and direct input respect both date limits", async (
   }
 });
 
-test("hour arrows follow the grid and the current zone is visible on reopen", async ({ page }) => {
+test("hour arrows follow the grid and the current zone is visible on reopen @webkit", async ({ page }) => {
   await page.goto("/demo/");
   for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 812 });

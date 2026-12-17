@@ -52,14 +52,32 @@ const WEEKDAYS_MON = ["M", "T", "W", "T", "F", "S", "S"];
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ""): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  node.className = className;
+  return node;
+}
+
+function button(className: string, label?: string): HTMLButtonElement {
+  const b = el("button", className);
+  b.type = "button";
+  if (label) b.setAttribute("aria-label", label);
+  return b;
+}
+
+/** Set or remove an attribute, writing only when the value changes. */
+function setAttr(node: Element, name: string, value: string | undefined): void {
+  if (value === undefined) node.removeAttribute(name);
+  else if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
+
 // Coordinates popovers so at most one picker dialog is open at once, with zero leaked listeners.
 let activeCloser: ((restoreFocus?: boolean) => void) | null = null;
 let mobileBackdrop: HTMLElement | null = null;
 
 function ensureBackdrop(wrap: HTMLElement, popover: HTMLElement): HTMLElement {
   if (!mobileBackdrop) {
-    mobileBackdrop = document.createElement("div");
-    mobileBackdrop.className = "gw-popover-backdrop gw-is-hidden";
+    mobileBackdrop = el("div", "gw-popover-backdrop gw-is-hidden");
     mobileBackdrop.addEventListener("pointerdown", () => closeAnyPopover(false));
   }
   if (mobileBackdrop.parentElement !== wrap) {
@@ -153,19 +171,151 @@ function registerPopover(wrap: HTMLElement, trigger: HTMLElement, popover: HTMLE
   window.addEventListener("resize", onResize, { signal });
 }
 
-function applyTriggerLabel(
-  trigger: HTMLButtonElement,
-  valueId: string,
-  valueText: string,
-  labelId?: string,
-  ariaLabel?: string,
-): void {
-  if (labelId) {
-    trigger.setAttribute("aria-labelledby", `${labelId} ${valueId}`);
-    trigger.removeAttribute("aria-label");
-  } else if (ariaLabel) {
-    trigger.setAttribute("aria-label", `${ariaLabel}: ${valueText}`);
+/* ============================================================================
+   SHARED PICKER SHELL
+   ============================================================================ */
+
+export type SignalTheme = "light" | "dark" | "auto";
+
+/** Options every picker accepts. All but `id` can change later through `update()`. */
+export interface PickerCommonOptions {
+  id: string;
+  /** Id of a visible label. Wins over `ariaLabel`. */
+  labelId?: string;
+  ariaLabel?: string;
+  /** Space-separated ids of help or validation text for the trigger. */
+  ariaDescribedBy?: string;
+  /** Marks the trigger `aria-invalid`. Describe the problem with `ariaDescribedBy`. */
+  invalid?: boolean;
+  compact?: boolean;
+  disabled?: boolean;
+  /** Sets `data-gw-theme` on the picker. Omit to inherit the host's theme. */
+  theme?: SignalTheme;
+  /** Called once for each real open and close, whatever caused it. */
+  onOpenChange?: (open: boolean) => void;
+}
+
+/** Methods every picker controller has. */
+export interface PickerControllerBase {
+  element: HTMLElement;
+  trigger: HTMLButtonElement;
+  getValue(): string;
+  setDisabled(disabled: boolean): void;
+  isOpen(): boolean;
+  open(): void;
+  /** Closes the popover, returning focus to the trigger if focus was inside it. */
+  close(): void;
+  focus(): void;
+  destroy(): void;
+}
+
+interface ShellHooks {
+  label(): string;
+  beforeOpen(): void;
+  afterOpen(): void;
+  afterClose(): void;
+}
+
+function createShell(cfg: PickerCommonOptions, kind: string, icon: SVGSVGElement, dialogLabel: string, hooks: ShellHooks) {
+  const wrap = el("div", `gw-picker gw-picker-${kind}`);
+  const trigger = button("gw-picker-trigger");
+  trigger.id = cfg.id;
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.setAttribute("aria-expanded", "false");
+
+  const iconLead = el("span", "gw-picker-icon");
+  iconLead.appendChild(icon);
+  const valueText = el("span", "gw-picker-value");
+  valueText.id = `${cfg.id}-value`;
+  trigger.append(iconLead, valueText, chevronDownIcon());
+
+  const popover = el("div", `gw-popover gw-popover-${kind} gw-is-hidden`);
+  popover.setAttribute("role", "dialog");
+  popover.setAttribute("aria-label", dialogLabel);
+  wrap.append(trigger, popover);
+
+  let open = false;
+
+  function hide(): void {
+    if (!open) return;
+    open = false;
+    popover.classList.add("gw-is-hidden");
+    trigger.setAttribute("aria-expanded", "false");
+    hooks.afterClose();
+    cfg.onOpenChange?.(false);
   }
+
+  function show(): void {
+    if (open || trigger.disabled) return;
+    hooks.beforeOpen();
+    open = true;
+    popover.classList.remove("gw-is-hidden");
+    trigger.setAttribute("aria-expanded", "true");
+    registerPopover(wrap, trigger, popover, hide);
+    hooks.afterOpen();
+    cfg.onOpenChange?.(true);
+  }
+
+  function close(restoreFocus = popover.contains(document.activeElement)): void {
+    if (open) closeAnyPopover(restoreFocus);
+  }
+
+  /** Refresh the accessible name from the field label and the current value. */
+  function label(): void {
+    const text = hooks.label();
+    // Replacing an unchanged text node between mousedown and mouseup cancels the click in WebKit.
+    if (valueText.textContent !== text) valueText.textContent = text;
+    setAttr(trigger, "aria-labelledby", cfg.labelId ? `${cfg.labelId} ${valueText.id}` : undefined);
+    setAttr(trigger, "aria-label", !cfg.labelId && cfg.ariaLabel ? `${cfg.ariaLabel}: ${text}` : undefined);
+  }
+
+  function apply(): void {
+    wrap.classList.toggle("gw-is-compact", Boolean(cfg.compact));
+    setAttr(wrap, "data-gw-theme", cfg.theme);
+    setAttr(trigger, "aria-describedby", cfg.ariaDescribedBy || undefined);
+    setAttr(trigger, "aria-invalid", cfg.invalid ? "true" : undefined);
+    trigger.disabled = Boolean(cfg.disabled);
+    if (cfg.disabled) close(false);
+    label();
+  }
+
+  trigger.addEventListener("click", () => {
+    if (open) closeAnyPopover(true);
+    else show();
+  });
+
+  const base = {
+    element: wrap,
+    trigger,
+    isOpen: () => open,
+    open: show,
+    close: () => close(),
+    focus: () => trigger.focus(),
+    setDisabled(disabled: boolean) {
+      cfg.disabled = disabled;
+      apply();
+    },
+    destroy() {
+      close(false);
+      wrap.remove();
+    },
+  };
+  return { wrap, trigger, valueText, popover, isOpen: () => open, close, label, apply, base };
+}
+
+/**
+ * Keep a row of buttons in step with a list, reusing buttons by position so focus survives
+ * an equivalent new list. Returns true if the button holding focus was removed.
+ */
+function syncButtons<T>(row: HTMLElement, items: readonly T[], text: (item: T) => string, make: (index: number) => HTMLButtonElement): boolean {
+  const had = row.contains(document.activeElement);
+  const kids = row.children;
+  while (kids.length > items.length) kids[kids.length - 1]!.remove();
+  items.forEach((item, i) => {
+    const b = (kids[i] as HTMLButtonElement | undefined) ?? row.appendChild(make(i));
+    if (b.textContent !== text(item)) b.textContent = text(item);
+  });
+  return had && !row.contains(document.activeElement);
 }
 
 /* ============================================================================
@@ -177,28 +327,20 @@ export interface DateShortcut {
   compute: (today: CivilDate) => CivilDate;
 }
 
-export interface DatePickerOptions {
-  id: string;
-  labelId?: string;
-  ariaLabel?: string;
+export interface DatePickerOptions extends PickerCommonOptions {
   initial: string;
   browserZone?: string;
   shortcuts?: readonly DateShortcut[];
   showDirectInput?: boolean;
-  compact?: boolean;
-  disabled?: boolean;
   onChange: (iso: string) => void;
 }
 
-export interface DatePickerController {
-  element: HTMLElement;
-  trigger: HTMLButtonElement;
-  getValue(): string;
+export type DatePickerUpdate = Partial<Omit<DatePickerOptions, "id" | "initial">>;
+
+export interface DatePickerController extends PickerControllerBase {
   setValue(iso: string): void;
-  setDisabled(disabled: boolean): void;
-  open(): void;
-  close(): void;
-  destroy(): void;
+  /** Change any option except `id` and `initial` in place, keeping the dialog, focus and draft. */
+  update(options: DatePickerUpdate): void;
 }
 
 const DEFAULT_DATE_SHORTCUTS: readonly DateShortcut[] = [
@@ -208,138 +350,110 @@ const DEFAULT_DATE_SHORTCUTS: readonly DateShortcut[] = [
 ];
 
 export function createDatePicker(opts: DatePickerOptions): DatePickerController {
-  const browserZone = canonicalZone(opts.browserZone ?? detectBrowserZone());
-  const shortcuts = opts.shortcuts ?? DEFAULT_DATE_SHORTCUTS;
-  const showDirectInput = opts.showDirectInput !== false;
+  const cfg: DatePickerOptions = { ...opts };
+  let browserZone = canonicalZone(cfg.browserZone ?? detectBrowserZone());
+  const shortcuts = () => cfg.shortcuts ?? DEFAULT_DATE_SHORTCUTS;
 
-  let value = opts.initial;
-  let open = false;
+  let value = cfg.initial;
   const parsedInit = parseCivilDate(value);
   let viewYear = parsedInit?.year ?? 2026;
   let viewMonth = parsedInit?.month ?? 12;
   let focusedIso = value;
 
-  const wrap = document.createElement("div");
-  wrap.className = opts.compact ? "gw-picker gw-picker-date gw-is-compact" : "gw-picker gw-picker-date";
-
-  const trigger = document.createElement("button");
-  trigger.type = "button";
-  trigger.id = opts.id;
-  trigger.className = "gw-picker-trigger";
-  trigger.disabled = Boolean(opts.disabled);
-  trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-expanded", "false");
+  const shell = createShell(cfg, "date", calendarIcon(), "Choose date", {
+    label: () => formatTriggerDate(value),
+    beforeOpen() {
+      const parsed = parseCivilDate(value);
+      if (parsed) {
+        viewYear = parsed.year;
+        viewMonth = parsed.month;
+        focusedIso = value;
+      }
+      directInput.value = value;
+      renderCalendar(false);
+    },
+    afterOpen: () => focusActiveDay(),
+    afterClose() {},
+  });
+  const { trigger, popover } = shell;
   trigger.dataset.date = value;
 
-  const iconLead = document.createElement("span");
-  iconLead.className = "gw-picker-icon";
-  iconLead.appendChild(calendarIcon());
-
-  const valueText = document.createElement("span");
-  valueText.id = `${opts.id}-value`;
-  valueText.className = "gw-picker-value";
-  const initialFormatted = formatTriggerDate(value);
-  valueText.textContent = initialFormatted;
-  applyTriggerLabel(trigger, valueText.id, initialFormatted, opts.labelId, opts.ariaLabel);
-
-  trigger.append(iconLead, valueText, chevronDownIcon());
-
-  const popover = document.createElement("div");
-  popover.className = "gw-popover gw-popover-date gw-is-hidden";
-  popover.setAttribute("role", "dialog");
-  popover.setAttribute("aria-label", "Choose date");
-
   // Header: year + month navigation
-  const head = document.createElement("div");
-  head.className = "gw-cal-head";
-
-  const prevYearBtn = document.createElement("button");
-  prevYearBtn.type = "button";
-  prevYearBtn.className = "gw-cal-nav";
-  prevYearBtn.setAttribute("aria-label", "Previous year");
+  const head = el("div", "gw-cal-head");
+  const prevYearBtn = button("gw-cal-nav", "Previous year");
   prevYearBtn.appendChild(chevronsLeftIcon());
-
-  const prevBtn = document.createElement("button");
-  prevBtn.type = "button";
-  prevBtn.className = "gw-cal-nav";
-  prevBtn.setAttribute("aria-label", "Previous month");
+  const prevBtn = button("gw-cal-nav", "Previous month");
   prevBtn.appendChild(chevronLeftIcon());
-
-  const monthLabel = document.createElement("span");
-  monthLabel.className = "gw-cal-month";
+  const monthLabel = el("span", "gw-cal-month");
   monthLabel.setAttribute("aria-live", "polite");
-
-  const nextBtn = document.createElement("button");
-  nextBtn.type = "button";
-  nextBtn.className = "gw-cal-nav";
-  nextBtn.setAttribute("aria-label", "Next month");
+  const nextBtn = button("gw-cal-nav", "Next month");
   nextBtn.appendChild(chevronRightIcon());
-
-  const nextYearBtn = document.createElement("button");
-  nextYearBtn.type = "button";
-  nextYearBtn.className = "gw-cal-nav";
-  nextYearBtn.setAttribute("aria-label", "Next year");
+  const nextYearBtn = button("gw-cal-nav", "Next year");
   nextYearBtn.appendChild(chevronsRightIcon());
-
   head.append(prevYearBtn, prevBtn, monthLabel, nextBtn, nextYearBtn);
 
-  const wkRow = document.createElement("div");
-  wkRow.className = "gw-cal-weekdays";
+  const wkRow = el("div", "gw-cal-weekdays");
   wkRow.setAttribute("aria-hidden", "true");
   for (const w of WEEKDAYS_MON) {
-    const s = document.createElement("span");
+    const s = el("span");
     s.textContent = w;
     wkRow.appendChild(s);
   }
 
-  const grid = document.createElement("div");
-  grid.className = "gw-cal-grid";
+  const grid = el("div", "gw-cal-grid");
   grid.setAttribute("role", "grid");
   grid.setAttribute("aria-label", "Calendar days");
 
-  popover.append(head, wkRow, grid);
+  const quickRow = el("div", "gw-cal-quick");
 
-  if (shortcuts.length > 0) {
-    const quickRow = document.createElement("div");
-    quickRow.className = "gw-cal-quick";
-    for (const sc of shortcuts) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "gw-quick-chip";
-      b.textContent = sc.label;
+  const directWrap = el("div", "gw-cal-direct");
+  const directLabel = el("label");
+  directLabel.htmlFor = `${cfg.id}-direct`;
+  directLabel.textContent = "Jump to date";
+  const directInput = el("input", "gw-cal-direct-input");
+  directInput.id = `${cfg.id}-direct`;
+  directInput.type = "date";
+  directInput.min = "1970-01-01";
+  directInput.max = "9999-12-31";
+  directInput.value = value;
+  directInput.addEventListener("change", () => {
+    if (parseCivilDate(directInput.value)) commit(directInput.value, false);
+    else directInput.value = value;
+  });
+  directWrap.append(directLabel, directInput);
+
+  popover.append(head, wkRow, grid, quickRow);
+
+  function today(): CivilDate {
+    const w = wallOf(browserZone, Date.now());
+    return { year: w.year, month: w.month, day: w.day };
+  }
+
+  function renderShortcuts(): void {
+    const lost = syncButtons(quickRow, shortcuts(), (sc) => sc.label, (i) => {
+      const b = button("gw-quick-chip");
       b.addEventListener("click", () => {
-        const w = wallOf(browserZone, Date.now());
-        commit(formatCivilDate(sc.compute({ year: w.year, month: w.month, day: w.day })), true);
+        const sc = shortcuts()[i];
+        if (sc) commit(formatCivilDate(sc.compute(today())), true);
       });
-      quickRow.appendChild(b);
-    }
-    popover.appendChild(quickRow);
-  }
-
-  let directInput: HTMLInputElement | null = null;
-  if (showDirectInput) {
-    const directWrap = document.createElement("div");
-    directWrap.className = "gw-cal-direct";
-    const directLabel = document.createElement("label");
-    directLabel.htmlFor = `${opts.id}-direct`;
-    directLabel.textContent = "Jump to date";
-    directInput = document.createElement("input");
-    directInput.id = `${opts.id}-direct`;
-    directInput.type = "date";
-    directInput.min = "1970-01-01";
-    directInput.max = "9999-12-31";
-    directInput.className = "gw-cal-direct-input";
-    directInput.value = value;
-    directInput.addEventListener("change", () => {
-      if (!directInput) return;
-      if (parseCivilDate(directInput.value)) commit(directInput.value, false);
-      else directInput.value = value;
+      return b;
     });
-    directWrap.append(directLabel, directInput);
-    popover.appendChild(directWrap);
+    quickRow.classList.toggle("gw-is-hidden", shortcuts().length === 0);
+    if (lost) focusActiveDay();
   }
 
-  wrap.append(trigger, popover);
+  function placeDirectInput(): void {
+    if (cfg.showDirectInput === false) {
+      if (directWrap.contains(document.activeElement)) focusActiveDay();
+      directWrap.remove();
+    } else if (!directWrap.parentElement) {
+      popover.appendChild(directWrap);
+    }
+  }
+
+  function focusActiveDay(): void {
+    grid.querySelector<HTMLButtonElement>(".gw-cal-day[tabindex='0']")?.focus();
+  }
 
   function moveFocusToDate(next: CivilDate): void {
     if (!isValidCivilDate(next.year, next.month, next.day)) return;
@@ -349,7 +463,7 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
     renderCalendar(true);
   }
 
-  function renderCalendar(focusActiveDay = false): void {
+  function renderCalendar(focusActive = false): void {
     prevYearBtn.disabled = viewYear === 1970;
     nextYearBtn.disabled = viewYear === 9999;
     prevBtn.disabled = prevYearBtn.disabled && viewMonth === 1;
@@ -361,8 +475,7 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
     const leadingBlanks = (firstWeekdaySun + 6) % 7;
     const daysInMonth = new Date(Date.UTC(viewYear, viewMonth, 0)).getUTCDate();
 
-    const nowW = wallOf(browserZone, Date.now());
-    const todayDate: CivilDate = { year: nowW.year, month: nowW.month, day: nowW.day };
+    const todayDate = today();
     const todayIso = formatCivilDate(todayDate);
 
     // Ensure focusedIso belongs to this rendered month for roving tabindex.
@@ -377,23 +490,16 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
     }
 
     for (let i = 0; i < leadingBlanks; i++) {
-      const blank = document.createElement("span");
-      blank.className = "gw-cal-blank";
-      grid.appendChild(blank);
+      grid.appendChild(el("span", "gw-cal-blank"));
     }
-
-    let focusTarget: HTMLButtonElement | null = null;
 
     for (let day = 1; day <= daysInMonth; day++) {
       const cellDate: CivilDate = { year: viewYear, month: viewMonth, day };
       const iso = formatCivilDate(cellDate);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "gw-cal-day";
+      const btn = button("gw-cal-day", formatTriggerDate(iso));
       btn.textContent = String(day);
       btn.dataset.iso = iso;
       btn.tabIndex = iso === focusedIso ? 0 : -1;
-      btn.setAttribute("aria-label", formatTriggerDate(iso));
       btn.setAttribute("aria-pressed", String(iso === value));
 
       if (iso === value) btn.classList.add("gw-is-selected");
@@ -406,75 +512,28 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
 
       btn.addEventListener("click", () => commit(iso, true));
       btn.addEventListener("keydown", (ev) => {
-        if (ev.key === "ArrowLeft") {
+        const dowMon = (new Date(Date.UTC(cellDate.year, cellDate.month - 1, cellDate.day)).getUTCDay() + 6) % 7;
+        const moves: Record<string, () => CivilDate> = {
+          ArrowLeft: () => addCivilDays(cellDate, -1),
+          ArrowRight: () => addCivilDays(cellDate, 1),
+          ArrowUp: () => addCivilDays(cellDate, -7),
+          ArrowDown: () => addCivilDays(cellDate, 7),
+          Home: () => addCivilDays(cellDate, -dowMon),
+          End: () => addCivilDays(cellDate, 6 - dowMon),
+          PageUp: () => addCalendarMonths(cellDate, ev.shiftKey ? -12 : -1),
+          PageDown: () => addCalendarMonths(cellDate, ev.shiftKey ? 12 : 1),
+        };
+        const move = moves[ev.key];
+        if (move) {
           ev.preventDefault();
-          moveFocusToDate(addCivilDays(cellDate, -1));
-        } else if (ev.key === "ArrowRight") {
-          ev.preventDefault();
-          moveFocusToDate(addCivilDays(cellDate, 1));
-        } else if (ev.key === "ArrowUp") {
-          ev.preventDefault();
-          moveFocusToDate(addCivilDays(cellDate, -7));
-        } else if (ev.key === "ArrowDown") {
-          ev.preventDefault();
-          moveFocusToDate(addCivilDays(cellDate, 7));
-        } else if (ev.key === "Home") {
-          ev.preventDefault();
-          const dowMon = (new Date(Date.UTC(cellDate.year, cellDate.month - 1, cellDate.day)).getUTCDay() + 6) % 7;
-          moveFocusToDate(addCivilDays(cellDate, -dowMon));
-        } else if (ev.key === "End") {
-          ev.preventDefault();
-          const dowMon = (new Date(Date.UTC(cellDate.year, cellDate.month - 1, cellDate.day)).getUTCDay() + 6) % 7;
-          moveFocusToDate(addCivilDays(cellDate, 6 - dowMon));
-        } else if (ev.key === "PageUp") {
-          ev.preventDefault();
-          moveFocusToDate(addCalendarMonths(cellDate, ev.shiftKey ? -12 : -1));
-        } else if (ev.key === "PageDown") {
-          ev.preventDefault();
-          moveFocusToDate(addCalendarMonths(cellDate, ev.shiftKey ? 12 : 1));
+          moveFocusToDate(move());
         }
       });
 
-      if (iso === focusedIso) focusTarget = btn;
       grid.appendChild(btn);
     }
 
-    if (focusActiveDay && focusTarget) {
-      focusTarget.focus();
-    }
-  }
-
-  function close(): void {
-    if (!open) return;
-    open = false;
-    popover.classList.add("gw-is-hidden");
-    trigger.setAttribute("aria-expanded", "false");
-  }
-
-  function openPopover(): void {
-    if (trigger.disabled) return;
-    const parsed = parseCivilDate(value);
-    if (parsed) {
-      viewYear = parsed.year;
-      viewMonth = parsed.month;
-      focusedIso = value;
-    }
-    if (directInput) directInput.value = value;
-    open = true;
-    popover.classList.remove("gw-is-hidden");
-    trigger.setAttribute("aria-expanded", "true");
-    renderCalendar(false);
-    registerPopover(wrap, trigger, popover, close);
-    const target = grid.querySelector<HTMLButtonElement>(".gw-cal-day[tabindex='0']");
-    target?.focus();
-  }
-
-  function syncTrigger(iso: string): void {
-    const formatted = formatTriggerDate(iso);
-    trigger.dataset.date = iso;
-    valueText.textContent = formatted;
-    applyTriggerLabel(trigger, valueText.id, formatted, opts.labelId, opts.ariaLabel);
-    if (directInput) directInput.value = iso;
+    if (focusActive) focusActiveDay();
   }
 
   function setDate(iso: string): boolean {
@@ -483,15 +542,17 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
     value = focusedIso = formatCivilDate(parsed);
     viewYear = parsed.year;
     viewMonth = parsed.month;
-    syncTrigger(value);
+    trigger.dataset.date = value;
+    directInput.value = value;
+    shell.label();
     return true;
   }
 
   function commit(iso: string, shouldClose: boolean): void {
     if (!setDate(iso)) return;
-    opts.onChange(value);
+    cfg.onChange(value);
     if (shouldClose) closeAnyPopover(true);
-    else if (open) renderCalendar(false);
+    else if (shell.isOpen()) renderCalendar(false);
   }
 
   function stepMonth(delta: number): void {
@@ -507,31 +568,27 @@ export function createDatePicker(opts: DatePickerOptions): DatePickerController 
   prevBtn.addEventListener("click", () => stepMonth(-1));
   nextBtn.addEventListener("click", () => stepMonth(1));
 
-  trigger.addEventListener("click", () => {
-    if (open) closeAnyPopover(true);
-    else openPopover();
-  });
+  renderShortcuts();
+  placeDirectInput();
+  shell.apply();
 
   return {
-    element: wrap,
-    trigger,
+    ...shell.base,
     getValue: () => value,
     setValue(iso: string) {
-      if (iso !== value && setDate(iso) && open) {
+      if (iso !== value && setDate(iso) && shell.isOpen()) {
         renderCalendar(grid.contains(document.activeElement));
       }
     },
-    setDisabled(disabled: boolean) {
-      trigger.disabled = disabled;
-      if (disabled && open) closeAnyPopover(false);
-    },
-    open: openPopover,
-    close: () => {
-      if (open) closeAnyPopover(false);
-    },
-    destroy() {
-      if (open) closeAnyPopover(false);
-      wrap.remove();
+    update(options: DatePickerUpdate) {
+      Object.assign(cfg, options);
+      const zone = canonicalZone(cfg.browserZone ?? detectBrowserZone());
+      const zoneChanged = zone !== browserZone;
+      browserZone = zone;
+      renderShortcuts();
+      placeDirectInput();
+      shell.apply();
+      if (zoneChanged && shell.isOpen()) renderCalendar(grid.contains(document.activeElement));
     },
   };
 }
@@ -546,26 +603,18 @@ export interface TimePreset {
   minute: number;
 }
 
-export interface TimePickerOptions {
-  id: string;
-  labelId?: string;
-  ariaLabel?: string;
+export interface TimePickerOptions extends PickerCommonOptions {
   initial: string;
   presets?: readonly TimePreset[];
-  compact?: boolean;
-  disabled?: boolean;
   onChange: (hhmm: string) => void;
 }
 
-export interface TimePickerController {
-  element: HTMLElement;
-  trigger: HTMLButtonElement;
-  getValue(): string;
+export type TimePickerUpdate = Partial<Omit<TimePickerOptions, "id" | "initial">>;
+
+export interface TimePickerController extends PickerControllerBase {
   setValue(hhmm: string): void;
-  setDisabled(disabled: boolean): void;
-  open(): void;
-  close(): void;
-  destroy(): void;
+  /** Change any option except `id` and `initial` in place, keeping the dialog, focus and draft. */
+  update(options: TimePickerUpdate): void;
 }
 
 const DEFAULT_TIME_PRESETS: readonly TimePreset[] = [
@@ -595,112 +644,88 @@ export function parseFlexibleTime(raw: string): [number, number] | null {
 }
 
 export function createTimePicker(opts: TimePickerOptions): TimePickerController {
-  const presets = opts.presets ?? DEFAULT_TIME_PRESETS;
+  const cfg: TimePickerOptions = { ...opts };
+  const presets = () => cfg.presets ?? DEFAULT_TIME_PRESETS;
   const parseParts = (s: string): [number, number] => {
     const m = /^(\d{2}):(\d{2})/.exec(s);
     if (!m) return [9, 0];
     return [Math.min(23, Number(m[1])), Math.min(59, Number(m[2]))];
   };
 
-  let [hour, minute] = parseParts(opts.initial);
-  let open = false;
+  let [hour, minute] = parseParts(cfg.initial);
+  const formatted = () => `${pad2(hour)}:${pad2(minute)}`;
 
-  const wrap = document.createElement("div");
-  wrap.className = opts.compact ? "gw-picker gw-picker-time gw-is-compact" : "gw-picker gw-picker-time";
-
-  const trigger = document.createElement("button");
-  trigger.type = "button";
-  trigger.id = opts.id;
-  trigger.className = "gw-picker-trigger";
-  trigger.disabled = Boolean(opts.disabled);
-  trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-expanded", "false");
+  const shell = createShell(cfg, "time", clockIcon(), "Choose time", {
+    label: formatted,
+    beforeOpen: () => syncUi(),
+    afterOpen() {
+      directInput.focus();
+      directInput.select();
+    },
+    afterClose() {},
+  });
+  const { trigger, popover, valueText } = shell;
+  valueText.classList.add("gw-picker-value-time");
   trigger.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown");
 
-  const iconLead = document.createElement("span");
-  iconLead.className = "gw-picker-icon";
-  iconLead.appendChild(clockIcon());
-
-  const valueText = document.createElement("span");
-  valueText.id = `${opts.id}-value`;
-  valueText.className = "gw-picker-value gw-picker-value-time";
-
-  trigger.append(iconLead, valueText, chevronDownIcon());
-
-  const popover = document.createElement("div");
-  popover.className = "gw-popover gw-popover-time gw-is-hidden";
-  popover.setAttribute("role", "dialog");
-  popover.setAttribute("aria-label", "Choose time");
-
   // 1. Direct HH:MM entry + 4 single-row quick presets
-  const topBand = document.createElement("div");
-  topBand.className = "gw-time-top-band";
-
-  const directRow = document.createElement("div");
-  directRow.className = "gw-time-direct-row";
-  const directLbl = document.createElement("label");
-  directLbl.className = "gw-time-direct-label";
-  directLbl.htmlFor = `${opts.id}-direct`;
+  const topBand = el("div", "gw-time-top-band");
+  const directRow = el("div", "gw-time-direct-row");
+  const directLbl = el("label", "gw-time-direct-label");
+  directLbl.htmlFor = `${cfg.id}-direct`;
   directLbl.textContent = "24-hour time";
-  const directInput = document.createElement("input");
-  directInput.id = `${opts.id}-direct`;
+  const directInput = el("input", "gw-time-direct-input");
+  directInput.id = `${cfg.id}-direct`;
   directInput.type = "text";
   directInput.inputMode = "numeric";
   directInput.maxLength = 5;
   directInput.placeholder = "HH:MM";
-  directInput.className = "gw-time-direct-input";
   directInput.setAttribute("aria-label", "Type 24-hour time as HH:MM");
-  directInput.addEventListener("change", () => {
+  const applyDirect = (close: boolean) => {
     const parsed = parseFlexibleTime(directInput.value);
     if (parsed) {
       [hour, minute] = parsed;
       emit();
+      if (close) closeAnyPopover(true);
     } else {
       syncUi();
     }
-  });
+  };
+  directInput.addEventListener("change", () => applyDirect(false));
   directInput.addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") {
       ev.preventDefault();
-      const parsed = parseFlexibleTime(directInput.value);
-      if (parsed) {
-        [hour, minute] = parsed;
-        emit();
-        closeAnyPopover(true);
-      } else {
-        syncUi();
-      }
+      applyDirect(true);
     }
   });
   directRow.append(directLbl, directInput);
 
-  const presetStrip = document.createElement("div");
-  presetStrip.className = "gw-time-presets";
-  const presetBtns: { btn: HTMLButtonElement; h: number; m: number }[] = [];
-  for (const p of presets) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "gw-quick-chip";
-    btn.textContent = p.label;
-    btn.setAttribute("aria-pressed", "false");
-    btn.addEventListener("click", () => {
-      hour = p.hour;
-      minute = p.minute;
-      emit();
-      closeAnyPopover(true);
-    });
-    presetStrip.appendChild(btn);
-    presetBtns.push({ btn, h: p.hour, m: p.minute });
-  }
+  const presetStrip = el("div", "gw-time-presets");
   topBand.append(directRow, presetStrip);
 
+  function renderPresets(): void {
+    const lost = syncButtons(presetStrip, presets(), (p) => p.label, (i) => {
+      const b = button("gw-quick-chip");
+      b.addEventListener("click", () => {
+        const p = presets()[i];
+        if (!p) return;
+        hour = p.hour;
+        minute = p.minute;
+        emit();
+        closeAnyPopover(true);
+      });
+      return b;
+    });
+    presetStrip.classList.toggle("gw-is-hidden", presets().length === 0);
+    syncSelection();
+    if (lost) directInput.focus();
+  }
+
   // 2. Hour matrix (00-23 with roving tabindex & responsive arrow-key nav)
-  const hourHeading = document.createElement("span");
-  hourHeading.className = "gw-popover-subhead";
+  const hourHeading = el("span", "gw-popover-subhead");
   hourHeading.textContent = "Hour";
 
-  const hourGrid = document.createElement("div");
-  hourGrid.className = "gw-time-hour-grid";
+  const hourGrid = el("div", "gw-time-hour-grid");
   hourGrid.setAttribute("role", "group");
   hourGrid.setAttribute("aria-label", "Hours");
   const hourBtns: HTMLButtonElement[] = [];
@@ -714,33 +739,26 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
   }
 
   for (let h = 0; h < 24; h++) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "gw-time-cell";
+    const btn = button("gw-time-cell", `${pad2(h)} hours`);
     btn.textContent = pad2(h);
-    btn.setAttribute("aria-label", `${pad2(h)} hours`);
-    btn.tabIndex = h === hour ? 0 : -1;
     btn.addEventListener("click", () => {
       hour = h;
       emit();
     });
     btn.addEventListener("keydown", (ev) => {
-      if (ev.key === "ArrowRight") {
+      const columns = () => getComputedStyle(hourGrid).gridTemplateColumns.split(" ").length;
+      const moves: Record<string, () => number> = {
+        ArrowRight: () => h + 1,
+        ArrowLeft: () => h - 1,
+        ArrowDown: () => h + columns(),
+        ArrowUp: () => h - columns(),
+        Home: () => 0,
+        End: () => 23,
+      };
+      const move = moves[ev.key];
+      if (move) {
         ev.preventDefault();
-        focusHour(h + 1);
-      } else if (ev.key === "ArrowLeft") {
-        ev.preventDefault();
-        focusHour(h - 1);
-      } else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
-        ev.preventDefault();
-        const columns = getComputedStyle(hourGrid).gridTemplateColumns.split(" ").length;
-        focusHour(h + (ev.key === "ArrowDown" ? columns : -columns));
-      } else if (ev.key === "Home") {
-        ev.preventDefault();
-        focusHour(0);
-      } else if (ev.key === "End") {
-        ev.preventDefault();
-        focusHour(23);
+        focusHour(move());
       }
     });
     hourGrid.appendChild(btn);
@@ -748,21 +766,14 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
   }
 
   // 3. Minutes: quarter-hour shortcuts + exact minute stepper with aria-live
-  const minHeading = document.createElement("span");
-  minHeading.className = "gw-popover-subhead";
+  const minHeading = el("span", "gw-popover-subhead");
   minHeading.textContent = "Minute";
 
-  const minRow = document.createElement("div");
-  minRow.className = "gw-time-min-row";
-
-  const quarters = [0, 15, 30, 45];
+  const minRow = el("div", "gw-time-min-row");
   const quarterBtns: { btn: HTMLButtonElement; m: number }[] = [];
-  for (const qm of quarters) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "gw-time-cell";
+  for (const qm of [0, 15, 30, 45]) {
+    const btn = button("gw-time-cell", `${pad2(qm)} minutes`);
     btn.textContent = `:${pad2(qm)}`;
-    btn.setAttribute("aria-label", `${pad2(qm)} minutes`);
     btn.addEventListener("click", () => {
       minute = qm;
       emit();
@@ -771,141 +782,92 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
     quarterBtns.push({ btn, m: qm });
   }
 
-  const stepper = document.createElement("div");
-  stepper.className = "gw-minute-stepper";
-
-  const minusBtn = document.createElement("button");
-  minusBtn.type = "button";
-  minusBtn.className = "gw-step-btn";
+  const stepper = el("div", "gw-minute-stepper");
+  const minusBtn = button("gw-step-btn", "Decrease minute");
   minusBtn.textContent = "−";
-  minusBtn.setAttribute("aria-label", "Decrease minute");
   minusBtn.addEventListener("click", () => {
     minute = (minute + 59) % 60;
     emit();
   });
-
-  const minReadout = document.createElement("span");
-  minReadout.className = "gw-step-readout";
+  const minReadout = el("span", "gw-step-readout");
   minReadout.setAttribute("aria-live", "polite");
   minReadout.dataset.testid = "minute-readout";
-
-  const plusBtn = document.createElement("button");
-  plusBtn.type = "button";
-  plusBtn.className = "gw-step-btn";
+  const plusBtn = button("gw-step-btn", "Increase minute");
   plusBtn.textContent = "+";
-  plusBtn.setAttribute("aria-label", "Increase minute");
   plusBtn.addEventListener("click", () => {
     minute = (minute + 1) % 60;
     emit();
   });
-
   stepper.append(minusBtn, minReadout, plusBtn);
   minRow.appendChild(stepper);
 
-  const footerRow = document.createElement("div");
-  footerRow.className = "gw-popover-done-row";
-  const doneBtn = document.createElement("button");
-  doneBtn.type = "button";
-  doneBtn.className = "gw-popover-done";
+  const footerRow = el("div", "gw-popover-done-row");
+  const doneBtn = button("gw-popover-done");
   doneBtn.textContent = "Done";
   doneBtn.addEventListener("click", () => closeAnyPopover(true));
   footerRow.appendChild(doneBtn);
 
   popover.append(topBand, hourHeading, hourGrid, minHeading, minRow, footerRow);
-  wrap.append(trigger, popover);
+
+  const press = (btn: HTMLButtonElement, sel: boolean) => {
+    btn.classList.toggle("gw-is-selected", sel);
+    btn.setAttribute("aria-pressed", String(sel));
+  };
+
+  function syncSelection(): void {
+    hourBtns.forEach((btn, idx) => {
+      press(btn, idx === hour);
+      btn.tabIndex = idx === hour ? 0 : -1;
+    });
+    quarterBtns.forEach(({ btn, m }) => press(btn, m === minute));
+    const list = presets();
+    Array.from(presetStrip.children).forEach((btn, i) => {
+      const p = list[i];
+      press(btn as HTMLButtonElement, Boolean(p && p.hour === hour && p.minute === minute));
+    });
+  }
 
   function syncUi(): void {
-    const formatted = `${pad2(hour)}:${pad2(minute)}`;
-    trigger.dataset.time = formatted;
-    valueText.textContent = formatted;
-    applyTriggerLabel(trigger, valueText.id, formatted, opts.labelId, opts.ariaLabel);
-    directInput.value = formatted;
+    trigger.dataset.time = formatted();
+    shell.label();
+    directInput.value = formatted();
     minReadout.textContent = `:${pad2(minute)}`;
-
-    hourBtns.forEach((btn, idx) => {
-      const sel = idx === hour;
-      btn.classList.toggle("gw-is-selected", sel);
-      btn.setAttribute("aria-pressed", String(sel));
-      btn.tabIndex = sel ? 0 : -1;
-    });
-    quarterBtns.forEach(({ btn, m }) => {
-      const sel = m === minute;
-      btn.classList.toggle("gw-is-selected", sel);
-      btn.setAttribute("aria-pressed", String(sel));
-    });
-    presetBtns.forEach(({ btn, h, m }) => {
-      const sel = h === hour && m === minute;
-      btn.classList.toggle("gw-is-selected", sel);
-      btn.setAttribute("aria-pressed", String(sel));
-    });
+    syncSelection();
   }
 
   function emit(): void {
     syncUi();
-    opts.onChange(`${pad2(hour)}:${pad2(minute)}`);
+    cfg.onChange(formatted());
   }
-
-  function close(): void {
-    if (!open) return;
-    open = false;
-    popover.classList.add("gw-is-hidden");
-    trigger.setAttribute("aria-expanded", "false");
-  }
-
-  function openPopover(): void {
-    if (trigger.disabled) return;
-    syncUi();
-    open = true;
-    popover.classList.remove("gw-is-hidden");
-    trigger.setAttribute("aria-expanded", "true");
-    registerPopover(wrap, trigger, popover, close);
-    directInput.focus();
-    directInput.select();
-  }
-
-  trigger.addEventListener("click", () => {
-    if (open) closeAnyPopover(true);
-    else openPopover();
-  });
 
   trigger.addEventListener("keydown", (ev) => {
-    if (open || trigger.disabled) return;
-    if (ev.key === "ArrowUp") {
+    if (shell.isOpen() || trigger.disabled) return;
+    if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
       ev.preventDefault();
-      const total = (hour * 60 + minute + 15) % 1440;
-      hour = Math.floor(total / 60);
-      minute = total % 60;
-      emit();
-    } else if (ev.key === "ArrowDown") {
-      ev.preventDefault();
-      const total = (hour * 60 + minute + 1440 - 15) % 1440;
+      const total = (hour * 60 + minute + (ev.key === "ArrowUp" ? 15 : 1440 - 15)) % 1440;
       hour = Math.floor(total / 60);
       minute = total % 60;
       emit();
     }
   });
 
+  renderPresets();
   syncUi();
+  shell.apply();
 
   return {
-    element: wrap,
-    trigger,
-    getValue: () => `${pad2(hour)}:${pad2(minute)}`,
+    ...shell.base,
+    getValue: formatted,
     setValue(hhmm: string) {
-      [hour, minute] = parseParts(hhmm);
+      const [h, m] = parseParts(hhmm);
+      if (h === hour && m === minute && document.activeElement === directInput) return;
+      [hour, minute] = [h, m];
       syncUi();
     },
-    setDisabled(disabled: boolean) {
-      trigger.disabled = disabled;
-      if (disabled && open) closeAnyPopover(false);
-    },
-    open: openPopover,
-    close: () => {
-      if (open) closeAnyPopover(false);
-    },
-    destroy() {
-      if (open) closeAnyPopover(false);
-      wrap.remove();
+    update(options: TimePickerUpdate) {
+      Object.assign(cfg, options);
+      renderPresets();
+      shell.apply();
     },
   };
 }
@@ -914,74 +876,70 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
    TIME ZONE PICKER
    ============================================================================ */
 
-export interface ZonePickerOptions {
-  id: string;
-  labelId?: string;
-  ariaLabel?: string;
+export interface ZonePickerOptions extends PickerCommonOptions {
   initialZone: string;
   browserZone?: string;
   featuredZones?: readonly string[];
+  /**
+   * The instant used for offsets and abbreviations. An explicit `sampleMs` wins,
+   * then the latest `getSampleMs`, then the current clock.
+   */
+  sampleMs?: number;
   getSampleMs?: () => number;
-  compact?: boolean;
-  disabled?: boolean;
   onChange: (zone: string) => void;
 }
 
-export interface ZonePickerController {
-  element: HTMLElement;
-  trigger: HTMLButtonElement;
-  getValue(): string;
+export type ZonePickerUpdate = Partial<Omit<ZonePickerOptions, "id" | "initialZone">>;
+
+export interface ZonePickerController extends PickerControllerBase {
   setValue(zone: string, sampleMs?: number): void;
-  setDisabled(disabled: boolean): void;
-  open(): void;
-  close(): void;
-  destroy(): void;
+  /** Change any option except `id` and `initialZone` in place, keeping the dialog, query and active option. */
+  update(options: ZonePickerUpdate): void;
 }
 
 export function createZonePicker(opts: ZonePickerOptions): ZonePickerController {
-  let zone = canonicalZone(opts.initialZone);
-  const localZone = canonicalZone(opts.browserZone ?? detectBrowserZone());
-  const featured = opts.featuredZones ?? FEATURED_ZONES;
-  const getSampleMs = opts.getSampleMs ?? (() => Date.now());
-  let open = false;
+  const cfg: ZonePickerOptions = { ...opts };
+  let zone = canonicalZone(cfg.initialZone);
+  let localZone = "";
+  let featuredKey = "";
+  const sample = () => cfg.sampleMs ?? (cfg.getSampleMs ? cfg.getSampleMs() : Date.now());
   let visibleOptions: ZoneOption[] = [];
   let activeIdx = 0;
+  const optId = (idx: number) => `${cfg.id}-opt-${idx}`;
 
-  const wrap = document.createElement("div");
-  wrap.className = opts.compact ? "gw-picker gw-picker-zone gw-is-compact" : "gw-picker gw-picker-zone";
+  function triggerLabel(ms = sample()): string {
+    const city = cityForZone(zone);
+    const place = zonePlaceName(zone);
+    const abbr = zoneAbbr(zone, ms, city?.cc);
+    return place === abbr ? place : `${place} · ${abbr}`;
+  }
 
-  const trigger = document.createElement("button");
-  trigger.type = "button";
-  trigger.id = opts.id;
-  trigger.className = "gw-picker-trigger";
-  trigger.disabled = Boolean(opts.disabled);
-  trigger.setAttribute("aria-haspopup", "dialog");
-  trigger.setAttribute("aria-expanded", "false");
+  let labelMs: number | undefined;
+  const shell = createShell(cfg, "zone", globeIcon(), "Choose time zone", {
+    label: () => triggerLabel(labelMs),
+    beforeOpen() {
+      searchInput.value = "";
+      renderList("");
+    },
+    afterOpen() {
+      searchInput.setAttribute("aria-expanded", "true");
+      searchInput.focus();
+      highlight(activeIdx);
+    },
+    afterClose() {
+      searchInput.setAttribute("aria-expanded", "false");
+      searchInput.removeAttribute("aria-activedescendant");
+      searchInput.value = "";
+    },
+  });
+  const { trigger, popover } = shell;
 
-  const iconLead = document.createElement("span");
-  iconLead.className = "gw-picker-icon";
-  iconLead.appendChild(globeIcon());
-
-  const valueText = document.createElement("span");
-  valueText.id = `${opts.id}-value`;
-  valueText.className = "gw-picker-value";
-
-  trigger.append(iconLead, valueText, chevronDownIcon());
-
-  const popover = document.createElement("div");
-  popover.className = "gw-popover gw-popover-zone gw-is-hidden";
-  popover.setAttribute("role", "dialog");
-  popover.setAttribute("aria-label", "Choose time zone");
-
-  const searchBar = document.createElement("div");
-  searchBar.className = "gw-zone-search-bar";
-  const searchLead = document.createElement("span");
-  searchLead.className = "gw-zone-search-icon";
+  const searchBar = el("div", "gw-zone-search-bar");
+  const searchLead = el("span", "gw-zone-search-icon");
   searchLead.appendChild(searchIcon());
 
-  const searchInput = document.createElement("input");
+  const searchInput = el("input", "gw-zone-search-input");
   searchInput.type = "text";
-  searchInput.className = "gw-zone-search-input";
   searchInput.placeholder = "Search city, country, or zone";
   searchInput.autocomplete = "off";
   searchInput.spellcheck = false;
@@ -989,37 +947,29 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
   searchInput.setAttribute("role", "combobox");
   searchInput.setAttribute("aria-autocomplete", "list");
   searchInput.setAttribute("aria-expanded", "false");
-  searchInput.setAttribute("aria-controls", `${opts.id}-listbox`);
+  searchInput.setAttribute("aria-controls", `${cfg.id}-listbox`);
   searchBar.append(searchLead, searchInput);
 
-  const statusNote = document.createElement("p");
-  statusNote.className = "gw-zone-empty gw-is-hidden";
+  const statusNote = el("p", "gw-zone-empty gw-is-hidden");
   statusNote.setAttribute("role", "status");
   statusNote.setAttribute("aria-live", "polite");
 
-  const list = document.createElement("ul");
-  list.id = `${opts.id}-listbox`;
-  list.className = "gw-zone-picker-list";
+  const list = el("ul", "gw-zone-picker-list");
+  list.id = `${cfg.id}-listbox`;
   list.setAttribute("role", "listbox");
 
   popover.append(searchBar, statusNote, list);
-  wrap.append(trigger, popover);
+  trigger.dataset.zone = zone;
 
-  function formatTriggerZone(z: string, sampleMs: number): string {
-    const city = cityForZone(z);
-    const place = zonePlaceName(z);
-    const abbr = zoneAbbr(z, sampleMs, city?.cc);
-    return place === abbr ? place : `${place} · ${abbr}`;
-  }
-
-  function syncTrigger(z: string, sampleMs: number): void {
-    const label = formatTriggerZone(z, sampleMs);
-    trigger.dataset.zone = z;
-    valueText.textContent = label;
-    applyTriggerLabel(trigger, valueText.id, label, opts.labelId, opts.ariaLabel);
+  function syncTrigger(ms?: number): void {
+    trigger.dataset.zone = zone;
+    labelMs = ms;
+    shell.label();
+    labelMs = undefined;
   }
 
   function defaultZoneList(): ZoneOption[] {
+    const featured = cfg.featuredZones ?? FEATURED_ZONES;
     const ordered = [localZone, ...featured.filter((z) => z !== localZone)];
     return ordered.map((z) => {
       const city = cityForZone(z);
@@ -1040,9 +990,10 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
     searchInput.removeAttribute("aria-activedescendant");
   }
 
-  function renderList(query: string): void {
+  /** Render the list for a query. Keeps `keepZone` active if it is still listed. */
+  function renderList(query: string, keepZone?: string): void {
     const trimmed = query.trim();
-    const sampleMs = getSampleMs();
+    const ms = sample();
 
     if (trimmed && isAbbreviation(trimmed)) {
       showStatus(`Search by city or time zone name; abbreviations like ${trimmed.toUpperCase()} are ambiguous.`);
@@ -1050,12 +1001,9 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
     }
 
     visibleOptions = trimmed ? searchZones(trimmed, 12) : defaultZoneList();
-    activeIdx = trimmed
-      ? 0
-      : Math.max(
-          0,
-          visibleOptions.findIndex((o) => o.zone === zone),
-        );
+    const find = (z?: string) => visibleOptions.findIndex((o) => o.zone === z);
+    activeIdx = find(keepZone);
+    if (activeIdx < 0) activeIdx = trimmed ? 0 : Math.max(0, find(zone));
 
     if (visibleOptions.length === 0) {
       showStatus("No matching city or IANA time zone. Try a nearby city.");
@@ -1068,90 +1016,54 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
     list.replaceChildren();
 
     visibleOptions.forEach((opt, idx) => {
-      const li = document.createElement("li");
-      li.id = `${opts.id}-opt-${idx}`;
-      li.className = "gw-zone-option";
+      const li = el("li", "gw-zone-option");
+      li.id = optId(idx);
       if (opt.zone === zone) li.classList.add("gw-is-current");
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", String(idx === activeIdx));
 
-      const left = document.createElement("span");
-      left.className = "gw-zone-option-text";
-
-      const mainLine = document.createElement("span");
-      mainLine.className = "gw-zone-option-main";
+      const left = el("span", "gw-zone-option-text");
+      const mainLine = el("span", "gw-zone-option-main");
       mainLine.appendChild(document.createTextNode(opt.label));
       if (!trimmed && opt.zone === localZone) {
-        const badge = document.createElement("span");
-        badge.className = "gw-zone-local-badge";
+        const badge = el("span", "gw-zone-local-badge");
         badge.textContent = "Local";
         mainLine.appendChild(badge);
       }
-
-      const ianaLine = document.createElement("span");
-      ianaLine.className = "gw-zone-option-iana";
+      const ianaLine = el("span", "gw-zone-option-iana");
       ianaLine.textContent = opt.detail;
-
       left.append(mainLine, ianaLine);
 
-      const right = document.createElement("span");
-      right.className = "gw-zone-option-detail";
-      right.textContent = formatUtcOffset(offsetMin(opt.zone, sampleMs));
+      const right = el("span", "gw-zone-option-detail");
+      right.textContent = formatUtcOffset(offsetMin(opt.zone, ms));
 
       li.append(left, right);
-      li.addEventListener("mousedown", (ev) => {
-        ev.preventDefault();
-      });
-      li.addEventListener("click", () => {
-        select(opt.zone);
-      });
+      li.addEventListener("mousedown", (ev) => ev.preventDefault());
+      li.addEventListener("click", () => select(opt.zone));
       list.appendChild(li);
     });
 
-    searchInput.setAttribute("aria-activedescendant", `${opts.id}-opt-${activeIdx}`);
+    searchInput.setAttribute("aria-activedescendant", optId(activeIdx));
   }
 
-  function highlight(nextIdx: number): void {
+  function highlight(nextIdx: number, scroll = true): void {
     if (visibleOptions.length === 0) return;
     activeIdx = (nextIdx + visibleOptions.length) % visibleOptions.length;
-    Array.from(list.children).forEach((el, idx) => {
-      el.setAttribute("aria-selected", String(idx === activeIdx));
+    Array.from(list.children).forEach((node, idx) => {
+      node.setAttribute("aria-selected", String(idx === activeIdx));
     });
-    const activeEl = document.getElementById(`${opts.id}-opt-${activeIdx}`);
+    const activeEl = list.children[activeIdx];
     if (activeEl) {
       searchInput.setAttribute("aria-activedescendant", activeEl.id);
-      activeEl.scrollIntoView({ block: "nearest" });
+      if (scroll) activeEl.scrollIntoView({ block: "nearest" });
     }
   }
 
   function select(nextZone: string): void {
     zone = canonicalZone(nextZone);
-    syncTrigger(zone, getSampleMs());
-    opts.onChange(zone);
+    syncTrigger();
+    cfg.onChange(zone);
     closeAnyPopover(true);
-  }
-
-  function close(): void {
-    if (!open) return;
-    open = false;
-    popover.classList.add("gw-is-hidden");
-    trigger.setAttribute("aria-expanded", "false");
-    searchInput.setAttribute("aria-expanded", "false");
-    searchInput.removeAttribute("aria-activedescendant");
-    searchInput.value = "";
-  }
-
-  function openPopover(): void {
-    if (trigger.disabled) return;
-    open = true;
-    searchInput.value = "";
-    renderList("");
-    popover.classList.remove("gw-is-hidden");
-    trigger.setAttribute("aria-expanded", "true");
-    searchInput.setAttribute("aria-expanded", "true");
-    registerPopover(wrap, trigger, popover, close);
-    searchInput.focus();
-    highlight(activeIdx);
   }
 
   searchInput.addEventListener("input", () => renderList(searchInput.value));
@@ -1165,38 +1077,44 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
     } else if (ev.key === "Enter") {
       ev.preventDefault();
       const chosen = visibleOptions[activeIdx];
-      if (chosen) {
-        select(chosen.zone);
-      }
+      if (chosen) select(chosen.zone);
     }
   });
 
-  trigger.addEventListener("click", () => {
-    if (open) closeAnyPopover(true);
-    else openPopover();
-  });
+  /** Apply option changes; while open, redraw or re-time the list without losing the query or active option. */
+  function refresh(): void {
+    const nextLocal = canonicalZone(cfg.browserZone ?? detectBrowserZone());
+    const nextFeatured = (cfg.featuredZones ?? FEATURED_ZONES).join(" ");
+    const listChanged = nextLocal !== localZone || nextFeatured !== featuredKey;
+    localZone = nextLocal;
+    featuredKey = nextFeatured;
+    shell.apply();
+    if (!shell.isOpen()) return;
+    if (listChanged && !searchInput.value.trim()) {
+      renderList("", visibleOptions[activeIdx]?.zone);
+      highlight(activeIdx, false);
+    } else {
+      const ms = sample();
+      visibleOptions.forEach((opt, idx) => {
+        const detail = list.children[idx]?.querySelector(".gw-zone-option-detail");
+        const text = formatUtcOffset(offsetMin(opt.zone, ms));
+        if (detail && detail.textContent !== text) detail.textContent = text;
+      });
+    }
+  }
 
-  syncTrigger(zone, getSampleMs());
+  refresh();
 
   return {
-    element: wrap,
-    trigger,
+    ...shell.base,
     getValue: () => zone,
     setValue(nextZone: string, sampleMs?: number) {
       zone = canonicalZone(nextZone);
-      syncTrigger(zone, sampleMs ?? getSampleMs());
+      syncTrigger(sampleMs);
     },
-    setDisabled(disabled: boolean) {
-      trigger.disabled = disabled;
-      if (disabled && open) closeAnyPopover(false);
-    },
-    open: openPopover,
-    close: () => {
-      if (open) closeAnyPopover(false);
-    },
-    destroy() {
-      if (open) closeAnyPopover(false);
-      wrap.remove();
+    update(options: ZonePickerUpdate) {
+      Object.assign(cfg, options);
+      refresh();
     },
   };
 }
