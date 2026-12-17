@@ -63,7 +63,7 @@ test.describe("Signal UI pickers under strict CSP", () => {
 
     // Lower-fold time picker flips upward inside desktop viewport without inline styles
     await page.locator("#demo-bottom-time").click();
-    const bottomPopover = page.locator("#demo-bottom-time + .gw-popover-time");
+    const bottomPopover = page.locator("#demo-bottom-time ~ .gw-popover-time");
     await expect(bottomPopover).toBeVisible();
     await expect(bottomPopover).toHaveClass(/gw-is-above/);
     const box = await bottomPopover.boundingBox();
@@ -82,7 +82,7 @@ test.describe("Signal UI pickers under strict CSP", () => {
 
     for (const id of ["#demo-date", "#demo-time", "#demo-zone"]) {
       await page.locator(id).click();
-      const popover = page.locator(`${id} + .gw-popover`);
+      const popover = page.locator(`${id} ~ .gw-popover`);
       await expect(popover).toBeVisible();
       const box = await popover.boundingBox();
       expect(box).not.toBeNull();

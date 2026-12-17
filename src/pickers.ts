@@ -55,12 +55,14 @@ const pad2 = (n: number) => String(n).padStart(2, "0");
 let activeCloser: ((restoreFocus?: boolean) => void) | null = null;
 let mobileBackdrop: HTMLElement | null = null;
 
-function ensureBackdrop(): HTMLElement {
-  if (!mobileBackdrop || !mobileBackdrop.isConnected) {
+function ensureBackdrop(wrap: HTMLElement, popover: HTMLElement): HTMLElement {
+  if (!mobileBackdrop) {
     mobileBackdrop = document.createElement("div");
     mobileBackdrop.className = "gw-popover-backdrop gw-is-hidden";
     mobileBackdrop.addEventListener("pointerdown", () => closeAnyPopover(false));
-    document.body.appendChild(mobileBackdrop);
+  }
+  if (mobileBackdrop.parentElement !== wrap) {
+    wrap.insertBefore(mobileBackdrop, popover);
   }
   return mobileBackdrop;
 }
@@ -73,6 +75,7 @@ export function closeAnyPopover(restoreFocus = false): void {
   }
   if (mobileBackdrop) {
     mobileBackdrop.classList.add("gw-is-hidden");
+    mobileBackdrop.remove();
   }
 }
 
@@ -80,11 +83,15 @@ export function closeAnyPopover(restoreFocus = false): void {
  * Position a desktop popover via CSS classes (strict CSP, zero inline styles).
  * Mobile viewports (<640px) present popovers as fixed bottom sheets via CSS media query.
  */
-function positionPopover(trigger: HTMLElement, popover: HTMLElement): void {
+function positionPopover(wrap: HTMLElement, trigger: HTMLElement, popover: HTMLElement): void {
   popover.classList.remove("gw-is-above", "gw-is-align-right");
   if (window.innerWidth < 640) {
-    ensureBackdrop().classList.remove("gw-is-hidden");
+    ensureBackdrop(wrap, popover).classList.remove("gw-is-hidden");
     return;
+  }
+  if (mobileBackdrop) {
+    mobileBackdrop.classList.add("gw-is-hidden");
+    mobileBackdrop.remove();
   }
   const tRect = trigger.getBoundingClientRect();
   const pRect = popover.getBoundingClientRect();
@@ -101,7 +108,7 @@ function positionPopover(trigger: HTMLElement, popover: HTMLElement): void {
 
 function registerPopover(wrap: HTMLElement, trigger: HTMLElement, popover: HTMLElement, onClose: () => void): void {
   closeAnyPopover(false);
-  positionPopover(trigger, popover);
+  positionPopover(wrap, trigger, popover);
 
   const ac = new AbortController();
   const { signal } = ac;
@@ -136,7 +143,7 @@ function registerPopover(wrap: HTMLElement, trigger: HTMLElement, popover: HTMLE
   };
 
   const onResize = () => {
-    if (!closed) positionPopover(trigger, popover);
+    if (!closed) positionPopover(wrap, trigger, popover);
   };
 
   document.addEventListener("pointerdown", onPointerDown, { signal });

@@ -50,12 +50,14 @@ var WEEKDAYS_MON = ["M", "T", "W", "T", "F", "S", "S"];
 var pad2 = (n) => String(n).padStart(2, "0");
 var activeCloser = null;
 var mobileBackdrop = null;
-function ensureBackdrop() {
-  if (!mobileBackdrop || !mobileBackdrop.isConnected) {
+function ensureBackdrop(wrap, popover) {
+  if (!mobileBackdrop) {
     mobileBackdrop = document.createElement("div");
     mobileBackdrop.className = "gw-popover-backdrop gw-is-hidden";
     mobileBackdrop.addEventListener("pointerdown", () => closeAnyPopover(false));
-    document.body.appendChild(mobileBackdrop);
+  }
+  if (mobileBackdrop.parentElement !== wrap) {
+    wrap.insertBefore(mobileBackdrop, popover);
   }
   return mobileBackdrop;
 }
@@ -67,13 +69,18 @@ function closeAnyPopover(restoreFocus = false) {
   }
   if (mobileBackdrop) {
     mobileBackdrop.classList.add("gw-is-hidden");
+    mobileBackdrop.remove();
   }
 }
-function positionPopover(trigger, popover) {
+function positionPopover(wrap, trigger, popover) {
   popover.classList.remove("gw-is-above", "gw-is-align-right");
   if (window.innerWidth < 640) {
-    ensureBackdrop().classList.remove("gw-is-hidden");
+    ensureBackdrop(wrap, popover).classList.remove("gw-is-hidden");
     return;
+  }
+  if (mobileBackdrop) {
+    mobileBackdrop.classList.add("gw-is-hidden");
+    mobileBackdrop.remove();
   }
   const tRect = trigger.getBoundingClientRect();
   const pRect = popover.getBoundingClientRect();
@@ -88,7 +95,7 @@ function positionPopover(trigger, popover) {
 }
 function registerPopover(wrap, trigger, popover, onClose) {
   closeAnyPopover(false);
-  positionPopover(trigger, popover);
+  positionPopover(wrap, trigger, popover);
   const ac = new AbortController();
   const { signal } = ac;
   let closed = false;
@@ -116,7 +123,7 @@ function registerPopover(wrap, trigger, popover, onClose) {
     }
   };
   const onResize = () => {
-    if (!closed) positionPopover(trigger, popover);
+    if (!closed) positionPopover(wrap, trigger, popover);
   };
   document.addEventListener("pointerdown", onPointerDown, { signal });
   document.addEventListener("keydown", onKeyDown, { signal });
