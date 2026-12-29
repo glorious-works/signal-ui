@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Glorious Works web apps and sites (`until`, `sundial`, `glorious.works/talk/`, and future Signal-language tools) that need tactile, accessible date, time, and time zone pickers without duplicating calendar, keyboard, viewport, or IANA zone logic.
+Glorious Works web apps and sites (`until`, `sundial`, and future Signal-language tools) that need tactile, accessible date, time, and time zone pickers without duplicating calendar, keyboard, viewport, or IANA zone logic.
 
 ## Product Purpose
 

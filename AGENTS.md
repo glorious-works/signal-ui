@@ -1,6 +1,6 @@
 # signal-ui
 
-`@glorious-works/signal-ui`: shared, zero-dependency Signal Bench date, time, and time zone pickers plus canonical IANA zone and civil-date utilities for the Glorious Works web estate (`until`, `sundial`, `site`, and future web tools).
+`@glorious-works/signal-ui`: shared, zero-dependency Signal Bench date, time, and time zone pickers plus canonical IANA zone and civil-date utilities for the Glorious Works web estate (`until`, `sundial`, static HTML pages, and future web tools).
 
 **Stack:** TypeScript + esbuild (zero runtime dependencies), Vitest, Playwright. Commits clean built artifacts in `dist/` (ESM subpath bundles, `.d.ts` declarations, standalone `dist/signal-ui.iife.js` and zone-only `dist/signal-ui.zone.iife.js`, and `dist/signal-ui.css`) so consumers can pin `"@glorious-works/signal-ui": "github:glorious-works/signal-ui#vX.Y.Z"` with zero build-on-install overhead, while Hugo and static HTML sites pull the browser bundles and `signal-ui.css` from versioned GitHub Releases.
 
@@ -28,7 +28,7 @@
 ## Releasing a new version
 1. Add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, update the manifest and lockfile with `npm version X.Y.Z --no-git-tag-version`, run `npm run build`, verify all checks pass (including `node scripts/release-notes.mjs vX.Y.Z`), and merge to `main`.
 2. Tag `vX.Y.Z` on `main` and push the tag (`git push origin vX.Y.Z`). The Release workflow publishes `signal-ui.iife.js`, `signal-ui.zone.iife.js` and `signal-ui.css` on the GitHub Release using the matching section of `CHANGELOG.md`.
-3. Update consumer repos (`until`, `sundial`, `site`) to `#vX.Y.Z`.
+3. Update consumer repos (`until`, `sundial`, and any static HTML hosts) to `#vX.Y.Z`.
 
 ## Verify
 ```sh

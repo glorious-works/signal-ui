@@ -2,7 +2,7 @@
 
 Shared, zero-dependency **Date**, **Time**, and **Time Zone** pickers plus the canonical IANA zone and civil-date engine for the [Glorious Works](https://glorious.works/) estate.
 
-Built to work identically across vanilla TypeScript/Vite apps (`until`), React/Next.js apps (`sundial`), and Hugo or static HTML pages (`glorious.works/talk/`), with zero cookies, zero browser storage, and strict `style-src 'self'` CSP compatibility.
+Built to work identically across vanilla TypeScript/Vite apps (`until`), React/Next.js apps (`sundial`), and Hugo or static HTML pages, with zero cookies, zero browser storage, and strict `style-src 'self'` CSP compatibility.
 
 ## What it provides
 
@@ -152,4 +152,4 @@ See [CHANGELOG.md](CHANGELOG.md) and [GitHub Releases](https://github.com/glorio
 
 ## Licence
 
-MIT (see [LICENSE](LICENSE)).
+Made with AI: [colophon](https://glorious.works/colophon/). Licensed under the [MIT licence](LICENSE).
