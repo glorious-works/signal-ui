@@ -539,7 +539,7 @@ function createTimePicker(opts) {
       return b;
     });
     presetStrip.classList.toggle("gw-is-hidden", presets().length === 0);
-    syncSelection();
+    syncPresets();
     if (lost) directInput.focus();
   }
   const hourHeading = el("span", "gw-popover-subhead");
@@ -623,17 +623,20 @@ function createTimePicker(opts) {
     btn.classList.toggle("gw-is-selected", sel);
     btn.setAttribute("aria-pressed", String(sel));
   };
+  function syncPresets() {
+    const list = presets();
+    Array.from(presetStrip.children).forEach((btn, i) => {
+      const p = list[i];
+      press(btn, Boolean(p && p.hour === hour && p.minute === minute));
+    });
+  }
   function syncSelection() {
     hourBtns.forEach((btn, idx) => {
       press(btn, idx === hour);
       btn.tabIndex = idx === hour ? 0 : -1;
     });
     quarterBtns.forEach(({ btn, m }) => press(btn, m === minute));
-    const list = presets();
-    Array.from(presetStrip.children).forEach((btn, i) => {
-      const p = list[i];
-      press(btn, Boolean(p && p.hour === hour && p.minute === minute));
-    });
+    syncPresets();
   }
   function syncUi() {
     trigger.dataset.time = formatted();
@@ -861,6 +864,7 @@ function createZonePicker(opts) {
     setValue(nextZone, sampleMs) {
       zone = canonicalZone(nextZone);
       syncTrigger(sampleMs);
+      visibleOptions.forEach((opt, idx) => list.children[idx]?.classList.toggle("gw-is-current", opt.zone === zone));
     },
     update(options) {
       Object.assign(cfg, options);

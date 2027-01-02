@@ -419,6 +419,21 @@
   box-shadow: inset 0 0 0 2px var(--_gw-surface);
 }
 
+/* A selected day in the past has a softer fill and the lighter weight of other past days. */
+.gw-cal-day.gw-is-selected.gw-is-past {
+  background: color-mix(in srgb, var(--_gw-selected) 72%, var(--_gw-surface));
+  font-weight: 400;
+}
+
+/* Hovering a selected day adds an inner ring, inside the today gap if there is one. */
+.gw-cal-day.gw-is-selected:hover {
+  box-shadow: inset 0 0 0 2px var(--_gw-hover);
+}
+
+.gw-cal-day.gw-is-selected.gw-is-today:hover {
+  box-shadow: inset 0 0 0 2px var(--_gw-surface), inset 0 0 0 4px var(--_gw-hover);
+}
+
 .gw-cal-quick {
   display: flex;
   flex-wrap: wrap;
@@ -875,13 +890,31 @@
     border-color: Highlight;
   }
 
+  /* Children inherit the opt-out above, so they need system colours too. */
+  .gw-zone-option[aria-selected="true"] .gw-zone-option-detail,
+  .gw-zone-option[aria-selected="true"] .gw-zone-option-iana {
+    color: HighlightText;
+  }
+
   .gw-cal-day.gw-is-today {
     border: 2px solid CanvasText;
+  }
+
+  .gw-cal-day.gw-is-selected.gw-is-past {
+    background: Highlight;
+  }
+
+  .gw-cal-day.gw-is-selected:hover {
+    box-shadow: inset 0 0 0 2px HighlightText;
   }
 
   .gw-cal-day.gw-is-selected.gw-is-today {
     border-color: CanvasText;
     box-shadow: inset 0 0 0 2px Canvas;
+  }
+
+  .gw-cal-day.gw-is-selected.gw-is-today:hover {
+    box-shadow: inset 0 0 0 2px Canvas, inset 0 0 0 4px HighlightText;
   }
 
   .gw-zone-option[aria-selected="true"] {

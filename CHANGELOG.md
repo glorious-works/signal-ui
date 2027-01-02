@@ -2,6 +2,16 @@
 
 All notable changes to `@glorious-works/signal-ui` are documented here. Release tags (`vX.Y.Z`) publish their matching section from this file as the GitHub Release notes alongside the browser bundles and stylesheet.
 
+## [0.3.1] - 2027-01-02
+
+### Changed
+- A selected day now looks different when it is hovered (an inner ring) or in the past (a softer fill and regular weight).
+
+### Fixed
+- In forced colours, the highlighted zone's second line and UTC offset use the system highlight text colour. They were close to unreadable against a dark highlight.
+- Changing the zone in code while the list is open moves the current-zone mark to the new zone. The active option and search stay put.
+- New `presets` no longer move the hour grid's Tab stop back to the selected hour.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added

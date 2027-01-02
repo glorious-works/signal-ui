@@ -179,6 +179,23 @@ test.describe("themes", () => {
       expect(selectedToday.split("|")[2]).toBe(todayLook.split("|")[2]);
       expect(selectedToday.split("|")[0]).toBe(selected.split("|")[0]);
 
+      // A selected day also shows when it is hovered, in the past, or both.
+      await day("2026-12-17").hover();
+      const selectedTodayHovered = await look("2026-12-17");
+      await page.getByLabel("Jump to date").fill("2026-12-10");
+      await page.mouse.move(0, 0);
+      const selectedPast = await look("2026-12-10");
+      await day("2026-12-10").hover();
+      const selectedPastHovered = await look("2026-12-10");
+      await page.getByLabel("Jump to date").fill("2026-12-25");
+      await day("2026-12-25").hover();
+      const selectedHovered = await look("2026-12-25");
+      const looks = [selected, todayLook, past, plain, hovered, selectedToday, selectedHovered, selectedTodayHovered, selectedPast, selectedPastHovered];
+      expect(new Set(looks).size).toBe(looks.length);
+      const [pastFill, pastText] = selectedPast.split("|");
+      expect(contrast(pastText!, pastFill!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(pastFill!, await bg(page, "#t-date ~ .gw-popover"))).toBeGreaterThanOrEqual(3);
+
       // Disabled triggers differ from enabled ones.
       await page.keyboard.press("Escape");
       const trigger = page.locator("#t-time");
@@ -201,6 +218,27 @@ test.describe("themes", () => {
     });
     expect(selected.adjust).toBe("none");
     expect(selected.bg).not.toBe("rgb(254, 201, 78)");
-    expect(await page.locator(".gw-popover-date").evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("solid");
+    expect(await page.locator("#t-date ~ .gw-popover").evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("solid");
+    // A past selection keeps the system highlight.
+    await page.getByLabel("Jump to date").fill("2026-12-10");
+    expect(await bg(page, "#t-date ~ .gw-popover .gw-cal-day.gw-is-selected")).toBe(selected.bg);
+    await page.keyboard.press("Escape");
+
+    // Every line of the highlighted zone uses the system text colour, in both themes, hovered or not.
+    for (const theme of ["light", "dark"]) {
+      await setRootTheme(page, theme);
+      await page.locator("#t-zone").click();
+      const active = page.locator("#t-zone ~ .gw-popover .gw-zone-option[aria-selected='true']");
+      for (const hover of [false, true]) {
+        if (hover) await active.hover();
+        const { back, colours } = await active.evaluate((el) => ({
+          back: getComputedStyle(el).backgroundColor,
+          colours: [".gw-zone-option-main", ".gw-zone-option-iana", ".gw-zone-option-detail"].map((s) => getComputedStyle(el.querySelector(s)!).color),
+        }));
+        expect(new Set(colours).size).toBe(1);
+        expect(contrast(colours[0]!, back)).toBeGreaterThanOrEqual(4.5);
+      }
+      await page.keyboard.press("Escape");
+    }
   });
 });

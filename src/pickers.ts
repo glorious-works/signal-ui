@@ -717,7 +717,7 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
       return b;
     });
     presetStrip.classList.toggle("gw-is-hidden", presets().length === 0);
-    syncSelection();
+    syncPresets();
     if (lost) directInput.focus();
   }
 
@@ -814,17 +814,21 @@ export function createTimePicker(opts: TimePickerOptions): TimePickerController 
     btn.setAttribute("aria-pressed", String(sel));
   };
 
+  function syncPresets(): void {
+    const list = presets();
+    Array.from(presetStrip.children).forEach((btn, i) => {
+      const p = list[i];
+      press(btn as HTMLButtonElement, Boolean(p && p.hour === hour && p.minute === minute));
+    });
+  }
+
   function syncSelection(): void {
     hourBtns.forEach((btn, idx) => {
       press(btn, idx === hour);
       btn.tabIndex = idx === hour ? 0 : -1;
     });
     quarterBtns.forEach(({ btn, m }) => press(btn, m === minute));
-    const list = presets();
-    Array.from(presetStrip.children).forEach((btn, i) => {
-      const p = list[i];
-      press(btn as HTMLButtonElement, Boolean(p && p.hour === hour && p.minute === minute));
-    });
+    syncPresets();
   }
 
   function syncUi(): void {
@@ -1111,6 +1115,7 @@ export function createZonePicker(opts: ZonePickerOptions): ZonePickerController 
     setValue(nextZone: string, sampleMs?: number) {
       zone = canonicalZone(nextZone);
       syncTrigger(sampleMs);
+      visibleOptions.forEach((opt, idx) => list.children[idx]?.classList.toggle("gw-is-current", opt.zone === zone));
     },
     update(options: ZonePickerUpdate) {
       Object.assign(cfg, options);

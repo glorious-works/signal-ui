@@ -19,7 +19,7 @@ Pin a release tag directly from GitHub (no registry auth or build-on-install ste
 ```json
 {
   "dependencies": {
-    "@glorious-works/signal-ui": "github:glorious-works/signal-ui#v0.3.0"
+    "@glorious-works/signal-ui": "github:glorious-works/signal-ui#v0.3.1"
   }
 }
 ```
@@ -88,11 +88,11 @@ function StartTime() {
 
 Download the files from a versioned [GitHub Release](https://github.com/glorious-works/signal-ui/releases), serve them from your own origin and use `window.GloriousSignalUI`:
 
-| File | Contents | v0.3.0 size |
+| File | Contents | v0.3.1 size |
 |---|---|---|
-| `signal-ui.iife.js` | Every export: date, time and zone pickers, zones, dates, icons | 41,200 B (14,880 B gzip) |
-| `signal-ui.zone.iife.js` | `createZonePicker`, `canonicalZone`, `zonePlaceName` only | 29,398 B (10,744 B gzip) |
-| `signal-ui.css` | Styles for every picker | 20,824 B (4,275 B gzip) |
+| `signal-ui.iife.js` | Every export: date, time and zone pickers, zones, dates, icons | 41,299 B (14,909 B gzip) |
+| `signal-ui.zone.iife.js` | `createZonePicker`, `canonicalZone`, `zonePlaceName` only | 29,476 B (10,767 B gzip) |
+| `signal-ui.css` | Styles for every picker | 21,891 B (4,476 B gzip) |
 
 A page that needs only the zone picker loads the zone bundle, which is about 28% smaller compressed than the full bundle. Both bundles set the same global, so load one of them per page:
 

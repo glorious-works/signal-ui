@@ -141,6 +141,21 @@ for (const version of ["18", "19"]) {
       await expect(draft).toHaveValue("19:3");
       await page.keyboard.press("Escape");
 
+      // The hour grid's tab stop stays where the arrow keys left it, not on the selected hour.
+      await page.locator("#r-time").click();
+      const hourStop = page.locator("#r-time ~ .gw-popover .gw-time-hour-grid [tabindex='0']");
+      await hourStop.focus();
+      await page.keyboard.press("ArrowRight");
+      await set(page, { variant: 1 });
+      await expect(page.locator("#r-time ~ .gw-popover .gw-time-presets .gw-quick-chip")).toHaveText(["08:00", "10:00", "16:00"]);
+      await expect(hourStop).toHaveText("10");
+      await expect(hourStop).toBeFocused();
+      await page.keyboard.press("Escape");
+      await set(page, { variant: 0 });
+      await page.locator("#r-time").click();
+      await expect(hourStop).toHaveText("09");
+      await page.keyboard.press("Escape");
+
       await page.locator("#r-date").click();
       await page.keyboard.press("ArrowRight");
       await fx(page, (f) => f.rerender());
@@ -169,6 +184,26 @@ for (const version of ["18", "19"]) {
       await page.getByRole("button", { name: "Tomorrow" }).focus();
       await set(page, { variant: 2 });
       await expect(page.locator(".gw-cal-day[tabindex='0']")).toBeFocused();
+    });
+
+    test("a new value while the zone list is open moves the current mark, not the active option", async ({ page }) => {
+      await set(page, { browserZone: "Europe/London" });
+      await page.locator("#r-zone").click();
+      const search = page.getByLabel("Search time zone");
+      const current = page.locator("#r-zone ~ .gw-popover .gw-zone-option.gw-is-current");
+      await expect(current).toHaveText(/London/);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      const active = await search.getAttribute("aria-activedescendant");
+      await fx(page, (f) => f.values("2026-12-25", "09:00", "America/Chicago"));
+      await expect(page.locator("#r-zone")).toHaveAttribute("data-zone", "America/Chicago");
+      await expect(current).toHaveCount(1);
+      await expect(current).toHaveText(/Chicago/);
+      await expect(search).toBeFocused();
+      await expect(search).toHaveAttribute("aria-activedescendant", active!);
+      // A zone that is not listed leaves nothing marked.
+      await fx(page, (f) => f.values("2026-12-25", "09:00", "Asia/Tokyo"));
+      await expect(current).toHaveCount(0);
     });
 
     test("rejected, transformed and programmatic values, with validation described", async ({ page }) => {
